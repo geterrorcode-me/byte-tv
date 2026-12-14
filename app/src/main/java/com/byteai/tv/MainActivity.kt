@@ -8,19 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,13 +20,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,12 +37,15 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.util.UnstableApi
 import com.byteai.tv.data.Channel
 import com.byteai.tv.data.PlaylistRepository
+import com.byteai.tv.data.UserPreferences
 import com.byteai.tv.player.EmbedPlayerScreen
+import com.byteai.tv.player.PlayerOverlay
 import com.byteai.tv.player.PlayerScreen
 import com.byteai.tv.player.RctiBrowserScreen
 import com.byteai.tv.player.RctiPlusResolver
 import com.byteai.tv.player.YouTubePlayerScreen
 import com.byteai.tv.ui.ChannelList
+import com.byteai.tv.ui.SettingsScreen
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
@@ -55,7 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     ByteTVApp()
                 }
@@ -64,50 +62,124 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** How the user wants to watch: normal windowed, landscape, or fullscreen. */
-private enum class PlayMode { NORMAL, LANDSCAPE, FULLSCREEN }
-
 @UnstableApi
 @Composable
 fun ByteTVApp() {
     val context = LocalContext.current
     val activity = context as? Activity
+    val prefs = remember { UserPreferences(context) }
 
     var channels by remember { mutableStateOf<List<Channel>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    // Selected channel + whether the player is showing
-    var selected by remember { mutableStateOf<Channel?>(null) }   // picked from list -> show chooser
-    var playing by remember { mutableStateOf(false) }            // actually playing
-    var focusedUrl by remember { mutableStateOf<String?>(null) } // last opened (cursor)
-    var playMode by remember { mutableStateOf(PlayMode.NORMAL) }
+    var favorites by remember { mutableStateOf(prefs.getFavorites()) }
+    var recentUrls by remember { mutableStateOf(prefs.getRecentUrls()) }
+    var viewMode by remember { mutableStateOf(prefs.getViewMode()) }
+    var accent by remember { mutableStateOf(prefs.getAccent()) }
+
+    // Player state
+    var selected by remember { mutableStateOf<Channel?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    var focusedUrl by remember { mutableStateOf<String?>(null) }
+    var videoInfo by remember { mutableStateOf<String?>(null) }
+    var showOverlay by remember { mutableStateOf(true) }
+    var interactionTick by remember { mutableStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
+
+    val accentColor = accent.color
+
     // Hoisted scroll state so the list keeps its position when coming back from a stream
     val listState = rememberLazyListState()
 
-    // Back behavior: if playing -> stop (go to chooser); if chooser -> back to list
-    BackHandler(enabled = playing || selected != null) {
-        when {
-            playing -> {
-                playing = false
-                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                activity?.let { exitImmersive(it) }
-            }
-            selected != null -> selected = null
+    fun loadPlaylist() {
+        loading = true
+        val customUrl = prefs.getCustomPlaylistUrl()
+        if (customUrl.isNotBlank()) {
+            PlaylistRepository.load(customUrl, object : PlaylistRepository.Callback {
+                override fun onResult(result: List<Channel>) {
+                    channels = result
+                    loading = false
+                    error = null
+                }
+                override fun onError(message: String) {
+                    error = "Playlist online gagal: $message"
+                    // Fall back to the bundled playlist so the app still works offline
+                    PlaylistRepository.loadLocal(context, object : PlaylistRepository.Callback {
+                        override fun onResult(result: List<Channel>) { channels = result; loading = false }
+                        override fun onError(m2: String) { error = m2; loading = false }
+                    })
+                }
+            })
+        } else {
+            PlaylistRepository.loadLocal(context, object : PlaylistRepository.Callback {
+                override fun onResult(result: List<Channel>) { channels = result; loading = false }
+                override fun onError(message: String) { error = message; loading = false }
+            })
         }
     }
 
-    // Apply orientation / immersive only when playing, based on chosen PlayMode
-    DisposableEffect(playing, playMode) {
-        if (playing) {
-            when (playMode) {
-                PlayMode.NORMAL -> activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                PlayMode.LANDSCAPE -> activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                PlayMode.FULLSCREEN -> {
-                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    activity?.let { goImmersive(it) }
-                }
+    fun openChannel(ch: Channel) {
+        selected = ch
+        playing = true
+        focusedUrl = ch.url
+        videoInfo = null
+        showOverlay = true
+        interactionTick++
+        prefs.addRecent(ch.url)
+        recentUrls = prefs.getRecentUrls()
+    }
+
+    fun exitPlayer() {
+        playing = false
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        activity?.let { exitImmersive(it) }
+    }
+
+    // Current index in the full list (for overlay counter + hopping)
+    val currentIndex = selected?.let { ch -> channels.indexOfFirst { it.url == ch.url } } ?: -1
+
+    fun hopChannel(delta: Int) {
+        if (channels.isEmpty() || currentIndex < 0) return
+        val next = (currentIndex + delta + channels.size) % channels.size
+        val ch = channels[next]
+        selected = ch
+        focusedUrl = ch.url
+        videoInfo = null
+        showOverlay = true
+        interactionTick++
+        prefs.addRecent(ch.url)
+        recentUrls = prefs.getRecentUrls()
+    }
+
+    // Auto-resume the last watched channel on first load
+    LaunchedEffect(Unit) {
+        loadPlaylist()
+    }
+
+    LaunchedEffect(channels, showSettings) {
+        if (channels.isNotEmpty() && prefs.getAutoResume() && selected == null && !playing && !showSettings) {
+            val lastUrl = prefs.getRecentUrls().firstOrNull()
+            val ch = channels.firstOrNull { it.url == lastUrl }
+            if (ch != null) {
+                openChannel(ch)
             }
+        }
+    }
+
+    // Back behavior: settings -> list; playing -> back to list
+    BackHandler(enabled = playing || showSettings) {
+        when {
+            showSettings -> showSettings = false
+            playing -> exitPlayer()
+        }
+    }
+
+    // Always immersive fullscreen while playing
+    DisposableEffect(playing) {
+        if (playing) {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity?.let { goImmersive(it) }
         } else {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             activity?.let { exitImmersive(it) }
@@ -118,38 +190,143 @@ fun ByteTVApp() {
         }
     }
 
-    LaunchedEffect(Unit) {
-        PlaylistRepository.loadLocal(context, object : PlaylistRepository.Callback {
-            override fun onResult(result: List<Channel>) { channels = result; loading = false }
-            override fun onError(message: String) { error = message; loading = false }
-        })
-    }
-
     when {
-        // 1) Actually playing
+        // 1) Settings
+        showSettings -> {
+            SettingsScreen(
+                prefs = prefs,
+                accent = accentColor,
+                onAccentChanged = { accent = it },
+                onViewModeChanged = { viewMode = it },
+                onAutoResumeChanged = { /* persisted in prefs directly */ },
+                onCustomUrlChanged = { /* persisted in prefs directly */ },
+                onClearFavorites = { favorites = prefs.getFavorites() },
+                onClearRecent = { recentUrls = prefs.getRecentUrls() },
+                onReloadPlaylist = { loadPlaylist() },
+                onBack = { showSettings = false }
+            )
+        }
+        // 2) Playing
         playing && selected != null -> {
             val ch = selected!!
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-                when {
-                    ch.youtubeId != null -> YouTubePlayerScreen(ch.youtubeId!!, Modifier.fillMaxSize())
-                    ch.embedUrl != null && RctiPlusResolver.isRctiPlus(ch.embedUrl!!) ->
-                        RctiBrowserScreen(ch.embedUrl!!, Modifier.fillMaxSize())
-                    ch.embedUrl != null -> EmbedPlayerScreen(ch.embedUrl!!, Modifier.fillMaxSize())
-                    else -> PlayerScreen(ch.url, ch.userAgent, ch.referer, Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    // Tap anywhere toggles the overlay; vertical swipe hops channels.
+                    // Note: native surfaces (PlayerView/WebView) may consume touches
+                    // before they bubble here, so the overlay also exposes pointer
+                    // listeners on those surfaces where possible. Swipe uses the
+                    // accumulated drag distance (per-event deltas are tiny).
+                    .clickable {
+                        showOverlay = !showOverlay
+                        interactionTick++
+                    }
+                    .pointerInput(ch.url) {
+                        var accumulated = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { accumulated = 0f },
+                            onDragEnd = { accumulated = 0f },
+                            onDragCancel = { accumulated = 0f }
+                        ) { change, dragAmount ->
+                            accumulated += dragAmount
+                            // Swipe up (accumulated negative) = next, swipe down = previous
+                            if (accumulated < -120f) {
+                                hopChannel(1)
+                                accumulated = 0f
+                                change.consume()
+                            } else if (accumulated > 120f) {
+                                hopChannel(-1)
+                                accumulated = 0f
+                                change.consume()
+                            }
+                        }
+                    }
+                    // Capture D-pad / keyboard before the focused native surface:
+                    // Up/Down hop channels, any other key just bumps the overlay timer.
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp) {
+                            when (event.key) {
+                                Key.DirectionUp -> { hopChannel(-1); true }
+                                Key.DirectionDown -> { hopChannel(1); true }
+                                Key.Escape -> { exitPlayer(); true }
+                                else -> {
+                                    interactionTick++
+                                    false
+                                }
+                            }
+                        } else {
+                            if (event.key == Key.DirectionUp || event.key == Key.DirectionDown) {
+                                interactionTick++
+                                true
+                            } else false
+                        }
+                    }
+            ) {
+                // key(url) forces a fresh player/WebView whenever hopping channels,
+                // even when the new channel uses the same player type (plain
+                // recomposition would reuse the old AndroidView surface).
+                key(ch.url) {
+                    when {
+                        ch.youtubeId != null -> YouTubePlayerScreen(
+                            ch.youtubeId!!,
+                            Modifier.fillMaxSize(),
+                            onUserInteraction = {
+                                if (showOverlay) interactionTick++ else showOverlay = true
+                            }
+                        )
+                        ch.embedUrl != null && RctiPlusResolver.isRctiPlus(ch.embedUrl!!) ->
+                            RctiBrowserScreen(
+                                ch.embedUrl!!,
+                                Modifier.fillMaxSize(),
+                                onUserInteraction = {
+                                    if (showOverlay) interactionTick++ else showOverlay = true
+                                }
+                            )
+                        ch.embedUrl != null -> EmbedPlayerScreen(
+                            ch.embedUrl!!,
+                            Modifier.fillMaxSize(),
+                            onUserInteraction = {
+                                if (showOverlay) interactionTick++ else showOverlay = true
+                            }
+                        )
+                        else -> PlayerScreen(
+                            videoUrl = ch.url,
+                            userAgent = ch.userAgent,
+                            referer = ch.referer,
+                            onVideoInfo = { videoInfo = it },
+                            modifier = Modifier.fillMaxSize(),
+                            onUserInteraction = {
+                                if (showOverlay) interactionTick++ else showOverlay = true
+                            }
+                        )
+                    }
                 }
+
+                PlayerOverlay(
+                    channel = ch,
+                    channelIndex = if (currentIndex >= 0) currentIndex + 1 else -1,
+                    channelTotal = channels.size,
+                    videoInfo = videoInfo,
+                    isFavorite = ch.url in favorites,
+                    accent = accentColor,
+                    controlsVisible = showOverlay,
+                    interactionTick = interactionTick,
+                    onShowControls = {
+                        showOverlay = true
+                        interactionTick++
+                    },
+                    onHideControls = { showOverlay = false },
+                    onToggleFavorite = {
+                        favorites = prefs.toggleFavorite(ch.url)
+                        showOverlay = true
+                        interactionTick++
+                    },
+                    onPrevChannel = { hopChannel(-1) },
+                    onNextChannel = { hopChannel(1) },
+                    onClose = { exitPlayer() }
+                )
             }
-        }
-        // 2) Chooser: user picks how to watch (like YouTube quality screen)
-        selected != null -> {
-            PlayChooser(
-                channel = selected!!,
-                onBack = { selected = null },
-                onPlay = { mode ->
-                    playMode = mode
-                    playing = true
-                    focusedUrl = selected!!.url
-                }
-            )
         }
         // 3) Channel list
         else -> {
@@ -159,52 +336,21 @@ fun ByteTVApp() {
                 error = error,
                 focusedUrl = focusedUrl,
                 listState = listState,
-                onChannelClick = { selected = it }
+                favorites = favorites,
+                recentUrls = recentUrls,
+                viewMode = viewMode,
+                accent = accentColor,
+                onChannelClick = { openChannel(it) },
+                onToggleFavorite = { ch ->
+                    favorites = prefs.toggleFavorite(ch.url)
+                },
+                onToggleViewMode = {
+                    val next = if (viewMode == "grid") "list" else "grid"
+                    viewMode = next
+                    prefs.setViewMode(next)
+                },
+                onOpenSettings = { showSettings = true }
             )
-        }
-    }
-}
-
-/** Overlay screen where the user chooses how to watch (portrait default). */
-@Composable
-private fun PlayChooser(
-    channel: Channel,
-    onBack: () -> Unit,
-    onPlay: (PlayMode) -> Unit
-) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF121326)) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(channel.name, color = Color(0xFF02DEEF), fontWeight = FontWeight.Bold, fontSize = 26.sp)
-            Text("Pilih cara menonton", color = Color(0xFF8A93A6), fontSize = 14.sp, modifier = Modifier.padding(bottom = 24.dp))
-
-            Button(
-                onClick = { onPlay(PlayMode.NORMAL) },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-            ) {
-                Text("▶ Normal (jendela)", fontSize = 16.sp)
-            }
-            OutlinedButton(
-                onClick = { onPlay(PlayMode.LANDSCAPE) },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-            ) {
-                Text("↻ Landscape (putar layar)", fontSize = 16.sp)
-            }
-            OutlinedButton(
-                onClick = { onPlay(PlayMode.FULLSCREEN) },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-            ) {
-                Text("⛶ Fullscreen (landscape + sembunyikan bar)", fontSize = 15.sp)
-            }
-            OutlinedButton(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-            ) {
-                Text("← Kembali", fontSize = 16.sp)
-            }
         }
     }
 }

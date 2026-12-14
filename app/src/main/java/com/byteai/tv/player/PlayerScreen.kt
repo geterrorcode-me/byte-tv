@@ -1,6 +1,5 @@
 package com.byteai.tv.player
 
-import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -9,7 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -24,7 +29,9 @@ fun PlayerScreen(
     videoUrl: String,
     userAgent: String? = null,
     referer: String? = null,
-    modifier: Modifier = Modifier
+    onVideoInfo: ((String?) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    onUserInteraction: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(videoUrl, userAgent, referer) {
@@ -39,6 +46,17 @@ fun PlayerScreen(
             setMediaSource(source)
             prepare()
             playWhenReady = true
+            addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        onVideoInfo?.invoke(formatTrackInfo(this@apply))
+                    }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    onVideoInfo?.invoke("Error: ${error.errorCodeName}")
+                }
+            })
         }
     }
 
@@ -52,11 +70,57 @@ fun PlayerScreen(
                 player = exoPlayer
                 useController = true
                 setShowNextButton(false)
+                setShowPreviousButton(false)
+                setShowFastForwardButton(false)
+                setShowRewindButton(false)
+                setShowShuffleButton(false)
+                setShowOverflowMenu(false)
+                setOnTouchListener { _, event ->
+                    if (event.action == android.view.MotionEvent.ACTION_DOWN ||
+                        event.action == android.view.MotionEvent.ACTION_MOVE
+                    ) {
+                        onUserInteraction?.invoke()
+                    }
+                    false // never consume: keep the built-in controller working
+                }
             }
         },
-        modifier = modifier.fillMaxSize()
+        update = { view -> view.player = exoPlayer },
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEventCompat(onUserInteraction)
     )
 }
+
+private fun formatTrackInfo(player: Player): String? {
+    val width = player.videoSize.width
+    val height = player.videoSize.height
+    var bitrate = 0
+    runCatching {
+        val groups = player.currentTrackGroups
+        for (g in 0 until groups.length) {
+            for (f in 0 until groups.get(g).length) {
+                val formatBitrate = groups.getFormat(g, f).bitrate
+                if (formatBitrate > bitrate) bitrate = formatBitrate
+            }
+        }
+    }
+    val parts = mutableListOf<String>()
+    if (width > 0 && height > 0) parts.add("${width}×${height}")
+    if (bitrate > 0) parts.add(String.format("%.1f Mbps", bitrate / 1_000_000.0))
+    return if (parts.isEmpty()) null else parts.joinToString(" • ")
+}
+
+/**
+ * Runs [onUserInteraction] on D-pad / keyboard presses over the native surface
+ * without consuming the event (so the built-in controller still works).
+ * Returns the modifier unchanged when no callback is provided.
+ */
+internal fun Modifier.onPreviewKeyEventCompat(onKey: (() -> Unit)?): Modifier =
+    if (onKey == null) this else onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown) onKey()
+        false
+    }
 
 private fun dataSourceFactory(userAgent: String?, referer: String?): DefaultHttpDataSource.Factory {
     val f = DefaultHttpDataSource.Factory()

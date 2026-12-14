@@ -2,7 +2,6 @@ package com.byteai.tv.player
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
@@ -58,9 +57,12 @@ import kotlinx.coroutines.delay
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun EmbedPlayerScreen(embedUrl: String, modifier: Modifier = Modifier) {
+fun EmbedPlayerScreen(
+    embedUrl: String,
+    modifier: Modifier = Modifier,
+    onUserInteraction: (() -> Unit)? = null
+) {
     val context = LocalContext.current
-    val activity = context as? Activity
 
     var muted by remember { mutableStateOf(true) }
     var controlsVisible by remember { mutableStateOf(true) }
@@ -98,12 +100,9 @@ fun EmbedPlayerScreen(embedUrl: String, modifier: Modifier = Modifier) {
         }
     }
 
-    DisposableEffect(Unit) {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        activity?.let { goImmersive(it) }
+    // Note: orientation/immersive are owned by MainActivity's DisposableEffect(playing).
+    DisposableEffect(webView) {
         onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            activity?.let { exitImmersive(it) }
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.destroy()
         }
@@ -113,7 +112,10 @@ fun EmbedPlayerScreen(embedUrl: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .background(ComposeColor.Black)
-            .clickable { controlsVisible = true }
+            .clickable {
+                controlsVisible = true
+                onUserInteraction?.invoke()
+            }
     ) {
         AndroidView(
             factory = { ctx ->
@@ -123,6 +125,14 @@ fun EmbedPlayerScreen(embedUrl: String, modifier: Modifier = Modifier) {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
+                    setOnTouchListener { _, event ->
+                        if (event.action == android.view.MotionEvent.ACTION_DOWN ||
+                            event.action == android.view.MotionEvent.ACTION_MOVE
+                        ) {
+                            onUserInteraction?.invoke()
+                        }
+                        false // never consume: the WebView keeps handling touches
+                    }
                     addView(
                         webView,
                         FrameLayout.LayoutParams(
@@ -132,7 +142,9 @@ fun EmbedPlayerScreen(embedUrl: String, modifier: Modifier = Modifier) {
                     )
                 }
             },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEventCompat(onUserInteraction)
         )
 
         androidx.compose.animation.AnimatedVisibility(

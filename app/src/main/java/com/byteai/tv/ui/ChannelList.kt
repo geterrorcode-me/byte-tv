@@ -3,6 +3,7 @@ package com.byteai.tv.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +14,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyVerticalGrid
+import androidx.compose.foundation.lazy.GridCells
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +36,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,26 +48,67 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.byteai.tv.data.Channel
 
-private val Accent = Color(0xFF02DEEF)
 private val Bg = Color(0xFF121326)
-private val CardBg = Color(0xFF1C2029)
-private val FocusBorder = Color(0xFF02DEEF)   // cyan border = focused/current channel
 
 @Composable
 fun ChannelList(
     channels: List<Channel>,
     loading: Boolean,
     error: String?,
-    focusedUrl: String?,                 // URL of the last opened channel (cursor/focus)
-    listState: LazyListState,             // hoisted so scroll position survives back navigation
-    onChannelClick: (Channel) -> Unit
+    focusedUrl: String?,
+    listState: LazyListState,
+    favorites: Set<String>,
+    recentUrls: List<String>,
+    viewMode: String,
+    accent: Color,
+    onChannelClick: (Channel) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    onToggleViewMode: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf(TextFieldValue("")) }
+    var tab by remember { mutableStateOf("Semua") }
 
-    val filtered = remember(channels, query.text) {
+    val byUrl = remember(channels) { channels.associateBy { it.url } }
+
+    // Ordered recent channels that still exist in the playlist
+    val recentChannels = remember(recentUrls, byUrl) {
+        recentUrls.mapNotNull { byUrl[it] }
+    }
+
+    val favoriteChannels = remember(channels, favorites) {
+        channels.filter { it.url in favorites }
+    }
+
+    val groups = remember(channels) {
+        channels.mapNotNull { it.group?.ifBlank { null } }.distinct().sorted()
+    }
+
+    val tabs = remember(groups, favorites.isNotEmpty(), recentChannels.isNotEmpty()) {
+        buildList {
+            add("Semua")
+            if (recentChannels.isNotEmpty()) add("Terakhir Ditonton")
+            if (favorites.isNotEmpty()) add("★ Favorit")
+            addAll(groups)
+        }
+    }
+
+    // Fall back to "Semua" if the active tab disappeared (e.g. last favorite removed)
+    LaunchedEffect(tabs, tab) {
+        if (tab !in tabs) tab = "Semua"
+    }
+
+    val filtered = remember(channels, query.text, tab, favorites, recentChannels) {
+        val base = when (tab) {
+            "Semua" -> channels
+            "Terakhir Ditonton" -> recentChannels
+            "★ Favorit" -> channels.filter { it.url in favorites }
+            else -> channels.filter { it.group?.ifBlank { "Lainnya" } == tab }
+        }
         val q = query.text.trim().lowercase()
-        if (q.isEmpty()) channels
-        else channels.filter {
+        if (q.isEmpty()) base
+        else base.filter {
             it.name.lowercase().contains(q) ||
                 (it.group?.lowercase()?.contains(q) ?: false)
         }
@@ -70,17 +121,40 @@ fun ChannelList(
             .toSortedMap()
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Bg)) {
+    Column(modifier = modifier.fillMaxSize().background(Bg)) {
         // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Byte TV", color = Accent, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text("Byte TV", color = accent, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = if (viewMode == "grid") "☰ List" else "▦ Grid",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF1C2029))
+                    .clickable { onToggleViewMode() }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "⚙",
+                color = Color(0xFFB7BDD1),
+                fontSize = 18.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF1C2029))
+                    .clickable { onOpenSettings() }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
         }
 
         // Search
-        Surface(color = CardBg, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Surface(color = Color(0xFF1C2029), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("🔎", color = Color(0xFF8A93A6), fontSize = 16.sp)
                 BasicTextField(
@@ -98,13 +172,60 @@ fun ChannelList(
             }
         }
 
+        // Category tabs (horizontal scroll via LazyRow alternative: simple Row with scroll)
+        CategoryTabs(
+            tabs = tabs,
+            selected = tab,
+            counts = remember(channels, tab, favorites, recentChannels) {
+                buildMap {
+                    put("Semua", channels.size)
+                    put("Terakhir Ditonton", recentChannels.size)
+                    put("★ Favorit", favoriteChannels.size)
+                    groups.forEach { g ->
+                        put(g, channels.count { (it.group?.ifBlank { "Lainnya" } ?: "Lainnya") == g })
+                    }
+                }
+            },
+            accent = accent,
+            onSelect = { tab = it }
+        )
+
         when {
-            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = accent) }
             error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Gagal memuat: $error", color = Color(0xFFFF6B6B), modifier = Modifier.padding(24.dp))
             }
             filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Tidak ada channel cocok", color = Color.White)
+                Text(
+                    text = when {
+                        tab == "★ Favorit" -> "Belum ada favorit.\nTandai channel pakai tombol ★ di pojok kanan barisnya."
+                        tab == "Terakhir Ditonton" -> "Belum ada riwayat tontonan."
+                        query.text.isNotBlank() -> "Tidak ada channel cocok"
+                        else -> "Tidak ada channel"
+                    },
+                    color = Color.White,
+                    modifier = Modifier.padding(24.dp)
+                )
+            }
+            viewMode == "grid" -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    gridItems(filtered, key = { "${it.name}_${it.url.hashCode()}" }) { ch ->
+                        ChannelGridCard(
+                            channel = ch,
+                            isFocused = ch.url == focusedUrl,
+                            isFavorite = ch.url in favorites,
+                            accent = accent,
+                            onClick = { onChannelClick(ch) },
+                            onToggleFavorite = { onToggleFavorite(ch) }
+                        )
+                    }
+                }
             }
             else -> LazyColumn(
                 state = listState,
@@ -115,7 +236,7 @@ fun ChannelList(
                     item(key = "hdr_$group") {
                         Text(
                             "$group (${items.size})",
-                            color = Accent,
+                            color = accent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
                             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
@@ -125,7 +246,10 @@ fun ChannelList(
                         ChannelRow(
                             channel = ch,
                             isFocused = ch.url == focusedUrl,
-                            onClick = { onChannelClick(ch) }
+                            isFavorite = ch.url in favorites,
+                            accent = accent,
+                            onClick = { onChannelClick(ch) },
+                            onToggleFavorite = { onToggleFavorite(ch) }
                         )
                     }
                 }
@@ -135,42 +259,182 @@ fun ChannelList(
 }
 
 @Composable
-private fun ChannelRow(channel: Channel, isFocused: Boolean, onClick: () -> Unit) {
+private fun CategoryTabs(
+    tabs: List<String>,
+    selected: String,
+    counts: Map<String, Int>,
+    accent: Color,
+    onSelect: (String) -> Unit
+) {
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        items(tabs) { t ->
+            val isSel = t == selected
+            val count = counts[t] ?: 0
+            Surface(
+                color = if (isSel) accent else Color(0xFF1C2029),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .focusable()
+                    .clickable { onSelect(t) }
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp &&
+                            (event.key == Key.Enter || event.key == Key.DirectionCenter)
+                        ) {
+                            onSelect(t)
+                            true
+                        } else false
+                    }
+            ) {
+                Text(
+                    text = if (count > 0) "$t ($count)" else t,
+                    color = if (isSel) Bg else Color(0xFFC9D1E3),
+                    fontSize = 13.sp,
+                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelRow(
+    channel: Channel,
+    isFocused: Boolean,
+    isFavorite: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
     Surface(
-        color = if (isFocused) Color(0xFF16303A) else CardBg,  // slightly cyan-tinted when focused
+        color = if (isFocused) Color(0xFF16303A) else Color(0xFF1C2029),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (isFocused) Modifier.border(2.dp, FocusBorder, RoundedCornerShape(10.dp))
+                if (isFocused) Modifier.border(2.dp, accent, RoundedCornerShape(10.dp))
                 else Modifier
             )
             .clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.size(40.dp).background(
-                    if (isFocused) FocusBorder else Accent,
-                    RoundedCornerShape(8.dp)
-                ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = channel.name.take(1).uppercase(),
-                    color = Bg,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
+            ChannelLogo(
+                channel = channel,
+                modifier = Modifier.size(48.dp),
+                cornerDp = 10.dp,
+                textSp = 15
+            )
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(
                     text = channel.name,
-                    color = if (isFocused) FocusBorder else Color.White,
+                    color = if (isFocused) accent else Color.White,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                channel.group?.let { g ->
+                    Text(
+                        text = g,
+                        color = Color(0xFF8A93A6),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            // Favorite star
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isFavorite) Color(0xFFE8B93C) else Color.Transparent)
+                    .focusable()
+                    .clickable { onToggleFavorite() }
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyUp &&
+                            (event.key == Key.Enter || event.key == Key.DirectionCenter)
+                        ) {
+                            onToggleFavorite()
+                            true
+                        } else false
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isFavorite) "★" else "☆",
+                    color = if (isFavorite) Color(0xFF1A1A1A) else Color(0xFF8A93A6),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelGridCard(
+    channel: Channel,
+    isFocused: Boolean,
+    isFavorite: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    Surface(
+        color = if (isFocused) Color(0xFF16303A) else Color(0xFF1C2029),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (isFocused) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp))
+                else Modifier
+            )
+            .clickable { onClick() }
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                ChannelLogo(
+                    channel = channel,
+                    modifier = Modifier.size(72.dp),
+                    cornerDp = 12.dp,
+                    textSp = 20
+                )
+                if (isFavorite) {
+                    Text(
+                        text = "★",
+                        color = Color(0xFFE8B93C),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .background(Color(0xCC000000), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            Text(
+                text = channel.name,
+                color = if (isFocused) accent else Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+            channel.group?.let { g ->
+                Text(
+                    text = g,
+                    color = Color(0xFF8A93A6),
+                    fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -25,7 +25,11 @@ import androidx.compose.ui.viewinterop.AndroidView
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun YouTubePlayerScreen(videoId: String, modifier: Modifier = Modifier) {
+fun YouTubePlayerScreen(
+    videoId: String,
+    modifier: Modifier = Modifier,
+    onUserInteraction: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val webView = remember(videoId) {
         WebView(context).apply {
@@ -57,6 +61,9 @@ fun YouTubePlayerScreen(videoId: String, modifier: Modifier = Modifier) {
 
     AndroidView(
         factory = { webView },
-        modifier = modifier.fillMaxSize().background(ComposeColor.Black)
+        modifier = modifier
+            .fillMaxSize()
+            .background(ComposeColor.Black)
+            .onPreviewKeyEventCompat(onUserInteraction)
     )
 }

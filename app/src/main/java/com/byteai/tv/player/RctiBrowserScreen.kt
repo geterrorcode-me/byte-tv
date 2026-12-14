@@ -2,7 +2,6 @@ package com.byteai.tv.player
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.View
@@ -65,9 +64,12 @@ import kotlinx.coroutines.delay
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun RctiBrowserScreen(embedUrl: String, modifier: Modifier = Modifier) {
+fun RctiBrowserScreen(
+    embedUrl: String,
+    modifier: Modifier = Modifier,
+    onUserInteraction: (() -> Unit)? = null
+) {
     val context = LocalContext.current
-    val activity = context as? Activity
 
     var muted by remember { mutableStateOf(true) }
     var controlsVisible by remember { mutableStateOf(true) }
@@ -155,12 +157,9 @@ fun RctiBrowserScreen(embedUrl: String, modifier: Modifier = Modifier) {
         }
     }
 
-    DisposableEffect(Unit) {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        activity?.let { goImmersive(it) }
+    // Note: orientation/immersive are owned by MainActivity's DisposableEffect(playing).
+    DisposableEffect(webView) {
         onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            activity?.let { exitImmersive(it) }
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.destroy()
         }
@@ -170,7 +169,11 @@ fun RctiBrowserScreen(embedUrl: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .background(ComposeColor.Black)
-            .clickable { userGesture(webView); controlsVisible = true }
+            .clickable {
+                userGesture(webView)
+                controlsVisible = true
+                onUserInteraction?.invoke()
+            }
     ) {
         AndroidView(
             factory = { ctx ->
@@ -191,6 +194,7 @@ fun RctiBrowserScreen(embedUrl: String, modifier: Modifier = Modifier) {
             },
             modifier = Modifier
                 .fillMaxSize()
+                .onPreviewKeyEventCompat(onUserInteraction)
                 .onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyUp &&
                         (event.key == Key.Enter || event.key == Key.DirectionCenter)
