@@ -74,7 +74,6 @@ fun PlayerScreen(
                 setShowFastForwardButton(false)
                 setShowRewindButton(false)
                 setShowShuffleButton(false)
-                setShowOverflowMenu(false)
                 setOnTouchListener { _, event ->
                     if (event.action == android.view.MotionEvent.ACTION_DOWN ||
                         event.action == android.view.MotionEvent.ACTION_MOVE
@@ -97,10 +96,11 @@ private fun formatTrackInfo(player: Player): String? {
     val height = player.videoSize.height
     var bitrate = 0
     runCatching {
-        val groups = player.currentTrackGroups
-        for (g in 0 until groups.length) {
-            for (f in 0 until groups.get(g).length) {
-                val formatBitrate = groups.getFormat(g, f).bitrate
+        // Media3 1.3.1: Player.getCurrentTracks() exposes the selected tracks.
+        val tracks = player.currentTracks
+        for (g in 0 until tracks.groups.size) {
+            for (f in 0 until tracks.groups[g].length) {
+                val formatBitrate = tracks.groups[g].getTrackFormat(f).bitrate
                 if (formatBitrate > bitrate) bitrate = formatBitrate
             }
         }
