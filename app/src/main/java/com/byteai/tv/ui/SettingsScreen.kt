@@ -3,6 +3,7 @@ package com.byteai.tv.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,9 @@ import com.byteai.tv.data.UserPreferences
 fun SettingsScreen(
     prefs: UserPreferences,
     accent: Color,
+    isDark: Boolean = true,
+    themeMode: String = "dark",
+    onThemeChanged: (String) -> Unit = {},
     onAccentChanged: (ByteAccent) -> Unit,
     onViewModeChanged: (String) -> Unit,
     onAutoResumeChanged: (Boolean) -> Unit,
@@ -52,10 +56,21 @@ fun SettingsScreen(
     onReloadPlaylist: () -> Unit,
     onBack: () -> Unit
 ) {
-    val bg = Color(0xFF121326)
-    val card = Color(0xFF1C2029)
+    val bg = if (isDark) ByteTheme.DarkBg else ByteTheme.LightBg
+    val card = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
+    val textColor = if (isDark) ByteTheme.DarkText else ByteTheme.LightText
+    val subColor = if (isDark) ByteTheme.DarkTextSub else ByteTheme.LightTextSub
+    val dimColor = if (isDark) ByteTheme.DarkTextDim else ByteTheme.LightTextDim
+    val borderColor = if (isDark) ByteTheme.DarkBorderSoft else ByteTheme.LightBorderSoft
+    val inputBg = if (isDark) ByteTheme.DarkInputBg else ByteTheme.LightInputBg
+    val chipBg = if (isDark) ByteTheme.DarkCardAlt else ByteTheme.LightCardAlt
+    val dangerBg = if (isDark) ByteTheme.DarkDangerBg else ByteTheme.LightDangerBg
+    val dangerText = if (isDark) Color(0xFFFF8A80) else Color(0xFFD32F2F)
+    val successBg = if (isDark) ByteTheme.DarkSuccessBg else ByteTheme.LightSuccessBg
+    val successText = if (isDark) Color(0xFF69F0AE) else Color(0xFF1B7D4D)
 
     var selectedAccent by remember { mutableStateOf(prefs.getAccent()) }
+    var currentThemeMode by remember { mutableStateOf(themeMode) }
     var autoResume by remember { mutableStateOf(prefs.getAutoResume()) }
     var viewMode by remember { mutableStateOf(prefs.getViewMode()) }
     var customUrl by remember { mutableStateOf(TextFieldValue(prefs.getCustomPlaylistUrl())) }
@@ -82,18 +97,18 @@ fun SettingsScreen(
                     .clickable { onBack() }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             )
-            Text("Pengaturan", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text("Pengaturan", color = textColor, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         }
 
         if (savedMsg != null) {
             Spacer(Modifier.size(12.dp))
             Text(
                 text = savedMsg!!,
-                color = Color(0xFF69F0AE),
+                color = successText,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1E3A2A), RoundedCornerShape(10.dp))
+                    .background(successBg, RoundedCornerShape(10.dp))
                     .padding(12.dp)
             )
         }
@@ -101,7 +116,7 @@ fun SettingsScreen(
         // ---- Warna aksen ----
         Spacer(Modifier.size(20.dp))
         SettingsSectionTitle("Warna Aksen", accent)
-        SettingsCard(card) {
+        SettingsCard(card, borderColor) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ByteAccent.values().forEach { a ->
                     Box(
@@ -110,8 +125,8 @@ fun SettingsScreen(
                             .clip(CircleShape)
                             .background(a.color)
                             .then(
-                                if (a == selectedAccent) Modifier.border(3.dp, Color.White, CircleShape)
-                                else Modifier.border(1.dp, Color(0xFF3A3F55), CircleShape)
+                                if (a == selectedAccent) Modifier.border(3.dp, textColor, CircleShape)
+                                else Modifier.border(1.dp, borderColor, CircleShape)
                             )
                             .clickable {
                                 selectedAccent = a
@@ -129,7 +144,66 @@ fun SettingsScreen(
             }
             Text(
                 text = "Dipakai di judul, tab aktif, dan sorotan channel terakhir.",
-                color = Color(0xFF8A93A6),
+                color = subColor,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+        }
+
+        // ---- Tema ----
+        Spacer(Modifier.size(20.dp))
+        SettingsSectionTitle("Tema", accent)
+        SettingsCard(card, borderColor) {
+            SettingsRow(
+                title = "Mode Gelap",
+                subtitle = if (isDark) "Aktif: tampilan gelap (logo header versi gelap)" else "Mati: tampilan terang (logo header versi terang)",
+                accent = accent,
+                textColor = textColor,
+                subColor = subColor,
+                trailing = {
+                    Switch(
+                        checked = isDark,
+                        onCheckedChange = { v ->
+                            val mode = if (v) "dark" else "light"
+                            currentThemeMode = mode
+                            prefs.setThemeMode(mode)
+                            onThemeChanged(mode)
+                            savedMsg = if (v) "Mode gelap diaktifkan" else "Mode terang diaktifkan"
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = accent
+                        )
+                    )
+                }
+            )
+            Spacer(Modifier.size(14.dp))
+            SettingsRow(
+                title = "Ikuti sistem",
+                subtitle = if (currentThemeMode == "system") "Aktif: tema mengikuti pengaturan HP" else "Tema mengikuti pengaturan gelap/terang HP",
+                accent = accent,
+                textColor = textColor,
+                subColor = subColor,
+                trailing = {
+                    Switch(
+                        checked = currentThemeMode == "system",
+                        onCheckedChange = { v ->
+                            val mode = if (v) "system" else if (isSystemInDarkTheme()) "dark" else "light"
+                            currentThemeMode = mode
+                            prefs.setThemeMode(mode)
+                            onThemeChanged(mode)
+                            savedMsg = if (v) "Tema mengikuti sistem" else "Ikuti sistem dimatikan"
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = accent
+                        )
+                    )
+                }
+            )
+            Text(
+                text = if (isDark) "Logo header memakai versi gelap (teks putih)" else "Logo header memakai versi terang (teks navy)",
+                color = subColor,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 10.dp)
             )
@@ -138,19 +212,21 @@ fun SettingsScreen(
         // ---- Tampilan ----
         Spacer(Modifier.size(20.dp))
         SettingsSectionTitle("Tampilan", accent)
-        SettingsCard(card) {
+        SettingsCard(card, borderColor) {
             SettingsRow(
                 title = "Mode tampilan awal",
                 subtitle = if (viewMode == "grid") "Grid (kotak-kotak)" else "List (daftar)",
                 accent = accent,
+                textColor = textColor,
+                subColor = subColor,
                 trailing = {
                     Text(
                         text = if (viewMode == "grid") "▦ Grid" else "☰ List",
-                        color = Color.White,
+                        color = textColor,
                         fontSize = 14.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF2A2E42))
+                            .background(chipBg)
                             .clickable {
                                 val next = if (viewMode == "grid") "list" else "grid"
                                 viewMode = next
@@ -167,6 +243,8 @@ fun SettingsScreen(
                 title = "Lanjut otomatis saat dibuka",
                 subtitle = "Putar channel terakhir ditonton langsung saat aplikasi dibuka",
                 accent = accent,
+                textColor = textColor,
+                subColor = subColor,
                 trailing = {
                     Switch(
                         checked = autoResume,
@@ -188,31 +266,31 @@ fun SettingsScreen(
         // ---- Playlist online ----
         Spacer(Modifier.size(20.dp))
         SettingsSectionTitle("Playlist Online", accent)
-        SettingsCard(card) {
+        SettingsCard(card, borderColor) {
             Text(
                 text = "URL file .m3u / .m3u8. Kosongkan untuk pakai playlist bawaan aplikasi (offline).",
-                color = Color(0xFF8A93A6),
+                color = subColor,
                 fontSize = 12.sp
             )
             Spacer(Modifier.size(10.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF121326), RoundedCornerShape(10.dp))
-                    .border(1.dp, Color(0xFF3A3F55), RoundedCornerShape(10.dp))
+                    .background(inputBg, RoundedCornerShape(10.dp))
+                    .border(1.dp, borderColor, RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 BasicTextField(
                     value = customUrl,
                     onValueChange = { customUrl = it },
                     singleLine = false,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = textColor, fontSize = 14.sp),
                     modifier = Modifier.fillMaxWidth(),
                     decorationBox = { inner ->
                         if (customUrl.text.isEmpty()) {
                             Text(
                                 "https://contoh.com/playlist.m3u",
-                                color = Color(0xFF5C6478),
+                                color = dimColor,
                                 fontSize = 14.sp
                             )
                         }
@@ -230,7 +308,7 @@ fun SettingsScreen(
                     onReloadPlaylist()
                     savedMsg = if (url.isEmpty()) "Dipakai kembali playlist bawaan" else "Playlist online disimpan, memuat ulang…"
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = bg),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = if (isDark) bg else ByteTheme.LightText),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Simpan & Muat Ulang Playlist", fontWeight = FontWeight.Bold)
@@ -239,7 +317,7 @@ fun SettingsScreen(
                 Spacer(Modifier.size(8.dp))
                 Text(
                     text = "Aktif sekarang: $activeCustomUrl",
-                    color = Color(0xFF8A93A6),
+                    color = subColor,
                     fontSize = 11.sp
                 )
             }
@@ -248,11 +326,11 @@ fun SettingsScreen(
         // ---- Data ----
         Spacer(Modifier.size(20.dp))
         SettingsSectionTitle("Data", accent)
-        SettingsCard(card) {
+        SettingsCard(card, borderColor) {
             ActionButton(
                 text = "Hapus Favorit",
-                container = Color(0xFF3A2A2A),
-                content = Color(0xFFFF8A80),
+                container = dangerBg,
+                content = dangerText,
                 accent = accent,
                 onClick = {
                     prefs.clearFavorites()
@@ -263,8 +341,8 @@ fun SettingsScreen(
             Spacer(Modifier.size(10.dp))
             ActionButton(
                 text = "Hapus Riwayat Terakhir Ditonton",
-                container = Color(0xFF3A2A2A),
-                content = Color(0xFFFF8A80),
+                container = dangerBg,
+                content = dangerText,
                 accent = accent,
                 onClick = {
                     prefs.clearRecent()
@@ -276,8 +354,8 @@ fun SettingsScreen(
 
         Spacer(Modifier.size(28.dp))
         Text(
-            text = "Byte TV • v1.21.0 • Android TV + HP • Offline-first",
-            color = Color(0xFF5C6478),
+            text = "Byte TV • v1.22.0 • Android TV + HP • Offline-first",
+            color = dimColor,
             fontSize = 12.sp
         )
         Spacer(Modifier.size(20.dp))
@@ -296,12 +374,12 @@ private fun SettingsSectionTitle(title: String, accent: Color) {
 }
 
 @Composable
-private fun SettingsCard(color: Color, content: @Composable () -> Unit) {
+private fun SettingsCard(color: Color, border: Color = Color.Transparent, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(color, RoundedCornerShape(14.dp))
-            .border(1.dp, Color(0xFF262B3D), RoundedCornerShape(14.dp))
+            .border(1.dp, border, RoundedCornerShape(14.dp))
             .padding(16.dp)
     ) { content() }
 }
@@ -311,6 +389,8 @@ private fun SettingsRow(
     title: String,
     subtitle: String,
     accent: Color,
+    textColor: Color = ByteTheme.DarkText,
+    subColor: Color = ByteTheme.DarkTextSub,
     trailing: @Composable () -> Unit
 ) {
     Row(
@@ -318,8 +398,8 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            Text(subtitle, color = Color(0xFF8A93A6), fontSize = 12.sp)
+            Text(title, color = textColor, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(subtitle, color = subColor, fontSize = 12.sp)
         }
         trailing()
     }

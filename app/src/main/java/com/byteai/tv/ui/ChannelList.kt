@@ -54,8 +54,6 @@ import androidx.compose.ui.unit.sp
 import com.byteai.tv.R
 import com.byteai.tv.data.Channel
 
-private val Bg = Color(0xFF121326)
-
 @Composable
 fun ChannelList(
     channels: List<Channel>,
@@ -66,6 +64,7 @@ fun ChannelList(
     favorites: Set<String>,
     recentUrls: List<String>,
     viewMode: String,
+    isDark: Boolean = true,
     accent: Color,
     onChannelClick: (Channel) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
@@ -75,6 +74,14 @@ fun ChannelList(
 ) {
     var query by remember { mutableStateOf(TextFieldValue("")) }
     var tab by remember { mutableStateOf("Semua") }
+
+    val Bg = if (isDark) ByteTheme.DarkBg else ByteTheme.LightBg
+    val cardColor = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
+    val textColor = if (isDark) ByteTheme.DarkText else ByteTheme.LightText
+    val subColor = if (isDark) ByteTheme.DarkTextSub else ByteTheme.LightTextSub
+    val focusBg = if (isDark) ByteTheme.DarkFocusBg else ByteTheme.LightFocusBg
+    val softColor = if (isDark) ByteTheme.DarkTextSoft else ByteTheme.LightTextSoft
+    val chipBg = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
 
     val byUrl = remember(channels) { channels.associateBy { it.url } }
 
@@ -136,7 +143,9 @@ fun ChannelList(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
-                painter = painterResource(R.drawable.byte_tv_logo),
+                painter = painterResource(
+                    if (isDark) R.drawable.byte_tv_logo_dark else R.drawable.byte_tv_logo_light
+                ),
                 contentDescription = "Byte TV",
                 contentScale = ContentScale.FillHeight,
                 modifier = Modifier.size(width = 160.dp, height = 44.dp)
@@ -144,41 +153,41 @@ fun ChannelList(
             Spacer(Modifier.weight(1f))
             Text(
                 text = if (viewMode == "grid") "☰ List" else "▦ Grid",
-                color = Color.White,
+                color = textColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1C2029))
+                    .background(cardColor)
                     .clickable { onToggleViewMode() }
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "⚙",
-                color = Color(0xFFB7BDD1),
+                color = subColor,
                 fontSize = 18.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF1C2029))
+                    .background(cardColor)
                     .clickable { onOpenSettings() }
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
 
         // Search
-        Surface(color = Color(0xFF1C2029), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Surface(color = cardColor, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("🔎", color = Color(0xFF8A93A6), fontSize = 16.sp)
+                Text("🔎", color = subColor, fontSize = 16.sp)
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
                     singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 15.sp)
+                    textStyle = androidx.compose.ui.text.TextStyle(color = textColor, fontSize = 15.sp)
                 ) { inner ->
                     if (query.text.isEmpty()) {
-                        Text("Cari channel…", color = Color(0xFF8A93A6), fontSize = 15.sp)
+                        Text("Cari channel…", color = subColor, fontSize = 15.sp)
                     }
                     inner()
                 }
@@ -200,13 +209,18 @@ fun ChannelList(
                 }
             },
             accent = accent,
+            isDark = isDark,
             onSelect = { tab = it }
         )
 
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = accent) }
             error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Gagal memuat: $error", color = Color(0xFFFF6B6B), modifier = Modifier.padding(24.dp))
+                Text(
+                    "Gagal memuat: $error",
+                    color = if (isDark) Color(0xFFFF6B6B) else Color(0xFFD32F2F),
+                    modifier = Modifier.padding(24.dp)
+                )
             }
             filtered.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -216,7 +230,7 @@ fun ChannelList(
                         query.text.isNotBlank() -> "Tidak ada channel cocok"
                         else -> "Tidak ada channel"
                     },
-                    color = Color.White,
+                    color = textColor,
                     modifier = Modifier.padding(24.dp)
                 )
             }
@@ -231,6 +245,7 @@ fun ChannelList(
                     gridItems(filtered, key = { "${it.name}_${it.url.hashCode()}" }) { ch ->
                         ChannelGridCard(
                             channel = ch,
+                            isDark = isDark,
                             isFocused = ch.url == focusedUrl,
                             isFavorite = ch.url in favorites,
                             accent = accent,
@@ -258,6 +273,7 @@ fun ChannelList(
                     items(items, key = { "${it.name}_${it.url.hashCode()}_${it.url.take(24)}" }) { ch ->
                         ChannelRow(
                             channel = ch,
+                            isDark = isDark,
                             isFocused = ch.url == focusedUrl,
                             isFavorite = ch.url in favorites,
                             accent = accent,
@@ -277,8 +293,12 @@ private fun CategoryTabs(
     selected: String,
     counts: Map<String, Int>,
     accent: Color,
+    isDark: Boolean = true,
     onSelect: (String) -> Unit
 ) {
+    val chipBg = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
+    val softColor = if (isDark) ByteTheme.DarkTextSoft else ByteTheme.LightTextSoft
+    val bgLocal = if (isDark) ByteTheme.DarkBg else ByteTheme.LightBg
     androidx.compose.foundation.lazy.LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -288,7 +308,7 @@ private fun CategoryTabs(
             val isSel = t == selected
             val count = counts[t] ?: 0
             Surface(
-                color = if (isSel) accent else Color(0xFF1C2029),
+                color = if (isSel) accent else chipBg,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .focusable()
@@ -304,7 +324,7 @@ private fun CategoryTabs(
             ) {
                 Text(
                     text = if (count > 0) "$t ($count)" else t,
-                    color = if (isSel) Bg else Color(0xFFC9D1E3),
+                    color = if (isSel) bgLocal else softColor,
                     fontSize = 13.sp,
                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -317,14 +337,19 @@ private fun CategoryTabs(
 @Composable
 private fun ChannelRow(
     channel: Channel,
+    isDark: Boolean = true,
     isFocused: Boolean,
     isFavorite: Boolean,
     accent: Color,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
+    val cardColor = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
+    val focusBg = if (isDark) ByteTheme.DarkFocusBg else ByteTheme.LightFocusBg
+    val textColor = if (isDark) ByteTheme.DarkText else ByteTheme.LightText
+    val subColor = if (isDark) ByteTheme.DarkTextSub else ByteTheme.LightTextSub
     Surface(
-        color = if (isFocused) Color(0xFF16303A) else Color(0xFF1C2029),
+        color = if (isFocused) focusBg else cardColor,
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -347,7 +372,7 @@ private fun ChannelRow(
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(
                     text = channel.name,
-                    color = if (isFocused) accent else Color.White,
+                    color = if (isFocused) accent else textColor,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     maxLines = 1,
@@ -356,7 +381,7 @@ private fun ChannelRow(
                 channel.group?.let { g ->
                     Text(
                         text = g,
-                        color = Color(0xFF8A93A6),
+                        color = subColor,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -383,7 +408,7 @@ private fun ChannelRow(
             ) {
                 Text(
                     text = if (isFavorite) "★" else "☆",
-                    color = if (isFavorite) Color(0xFF1A1A1A) else Color(0xFF8A93A6),
+                    color = if (isFavorite) Color(0xFF1A1A1A) else subColor,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -395,14 +420,19 @@ private fun ChannelRow(
 @Composable
 private fun ChannelGridCard(
     channel: Channel,
+    isDark: Boolean = true,
     isFocused: Boolean,
     isFavorite: Boolean,
     accent: Color,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
+    val cardColor = if (isDark) ByteTheme.DarkCard else ByteTheme.LightCard
+    val focusBg = if (isDark) ByteTheme.DarkFocusBg else ByteTheme.LightFocusBg
+    val textColor = if (isDark) ByteTheme.DarkText else ByteTheme.LightText
+    val subColor = if (isDark) ByteTheme.DarkTextSub else ByteTheme.LightTextSub
     Surface(
-        color = if (isFocused) Color(0xFF16303A) else Color(0xFF1C2029),
+        color = if (isFocused) focusBg else cardColor,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -436,7 +466,7 @@ private fun ChannelGridCard(
             Spacer(Modifier.size(8.dp))
             Text(
                 text = channel.name,
-                color = if (isFocused) accent else Color.White,
+                color = if (isFocused) accent else textColor,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 maxLines = 2,
@@ -446,7 +476,7 @@ private fun ChannelGridCard(
             channel.group?.let { g ->
                 Text(
                     text = g,
-                    color = Color(0xFF8A93A6),
+                    color = subColor,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

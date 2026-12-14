@@ -84,6 +84,16 @@ class UserPreferences(context: Context) {
         prefs.edit().putString(KEY_CUSTOM_URL, url.trim()).apply()
     }
 
+    fun getThemeMode(): String = prefs.getString(KEY_THEME, "dark") ?: "dark"
+
+    fun setThemeMode(mode: String) {
+        val normalized = when (mode) {
+            "light", "dark", "system" -> mode
+            else -> "dark"
+        }
+        prefs.edit().putString(KEY_THEME, normalized).apply()
+    }
+
     fun getAccent(): ByteAccent {
         val name = prefs.getString(KEY_ACCENT, null)
         return ByteAccent.values().firstOrNull { it.name == name } ?: ByteAccent.CYAN
@@ -100,6 +110,7 @@ class UserPreferences(context: Context) {
         const val KEY_AUTO_RESUME = "auto_resume"
         const val KEY_CUSTOM_URL = "custom_playlist_url"
         const val KEY_ACCENT = "accent"
+        const val KEY_THEME = "theme_mode"
         const val MAX_RECENT = 30
     }
 }

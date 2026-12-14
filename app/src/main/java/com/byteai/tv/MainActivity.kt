@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import com.byteai.tv.player.PlayerScreen
 import com.byteai.tv.player.RctiBrowserScreen
 import com.byteai.tv.player.RctiPlusResolver
 import com.byteai.tv.player.YouTubePlayerScreen
+import com.byteai.tv.ui.ByteTheme
 import com.byteai.tv.ui.ChannelList
 import com.byteai.tv.ui.SettingsScreen
 
@@ -58,9 +61,33 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = AndroidColor.TRANSPARENT
         window.navigationBarColor = AndroidColor.TRANSPARENT
         setContent {
-            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    ByteTVApp()
+            val context = LocalContext.current
+            val prefs = remember { UserPreferences(context) }
+            var themeMode by remember { mutableStateOf(prefs.getThemeMode()) }
+            val isDark = when (themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme() // "system"
+            }
+            // Status/navigation bar icon contrast follows the chosen theme.
+            val activity = context as? Activity
+            SideEffect {
+                activity?.let {
+                    WindowInsetsControllerCompat(it.window, it.window.decorView).apply {
+                        isAppearanceLightStatusBars = !isDark
+                        isAppearanceLightNavigationBars = !isDark
+                    }
+                }
+            }
+            MaterialTheme(colorScheme = if (isDark) ByteTheme.DarkScheme else ByteTheme.LightScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = if (isDark) ByteTheme.DarkBg else ByteTheme.LightBg
+                ) {
+                    ByteTVApp(
+                        themeMode = themeMode,
+                        onThemeChanged = { themeMode = it }
+                    )
                 }
             }
         }
@@ -69,7 +96,10 @@ class MainActivity : ComponentActivity() {
 
 @UnstableApi
 @Composable
-fun ByteTVApp() {
+fun ByteTVApp(
+    themeMode: String = "dark",
+    onThemeChanged: (String) -> Unit = {}
+) {
     val context = LocalContext.current
     val activity = context as? Activity
     val prefs = remember { UserPreferences(context) }
@@ -82,6 +112,11 @@ fun ByteTVApp() {
     var recentUrls by remember { mutableStateOf(prefs.getRecentUrls()) }
     var viewMode by remember { mutableStateOf(prefs.getViewMode()) }
     var accent by remember { mutableStateOf(prefs.getAccent()) }
+    val isDark = when (themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme() // "system"
+    }
 
     // Player state
     var selected by remember { mutableStateOf<Channel?>(null) }
@@ -205,6 +240,9 @@ fun ByteTVApp() {
             SettingsScreen(
                 prefs = prefs,
                 accent = accentColor,
+                isDark = isDark,
+                themeMode = themeMode,
+                onThemeChanged = onThemeChanged,
                 onAccentChanged = { accent = it },
                 onViewModeChanged = { viewMode = it },
                 onAutoResumeChanged = { /* persisted in prefs directly */ },
@@ -348,6 +386,7 @@ fun ByteTVApp() {
                 favorites = favorites,
                 recentUrls = recentUrls,
                 viewMode = viewMode,
+                isDark = isDark,
                 accent = accentColor,
                 onChannelClick = { openChannel(it) },
                 onToggleFavorite = { ch ->
