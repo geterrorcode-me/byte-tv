@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
 @UnstableApi
@@ -67,6 +68,8 @@ fun PlayerScreen(
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
+                // Never crop the picture to fill the screen; always letterbox.
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 player = exoPlayer
                 useController = true
                 setShowNextButton(false)

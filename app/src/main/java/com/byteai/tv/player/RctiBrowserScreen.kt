@@ -123,6 +123,12 @@ fun RctiBrowserScreen(
 
                 override fun onPageFinished(view: WebView, url: String?) {
                     super.onPageFinished(view, url)
+                    // 16:9 @ width:100% players overflow taller-than-16:9 screens
+                    // and crop; shrink the player to fit (see EmbedPlayerScreen).
+                    // Retry delayed: the sindikasi wrapper loads its iframe async.
+                    applyVideoFitToScreen(view)
+                    view.postDelayed({ applyVideoFitToScreen(view) }, 1500)
+                    view.postDelayed({ applyVideoFitToScreen(view) }, 4000)
                     view.evaluateJavascript(
                         "(function(){var v=document.querySelector('video');if(v&&v.paused){v.muted=true;v.play().catch(function(){});}" +
                             "try{if(window.jwplayer&&jwplayer().ready&&!jwplayer().playing){var p=jwplayer().play();if(p&&p.catch){p.catch(function(){});}}}catch(e){}})();",

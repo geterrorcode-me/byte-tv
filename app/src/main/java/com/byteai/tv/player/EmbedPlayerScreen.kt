@@ -94,7 +94,16 @@ fun EmbedPlayerScreen(
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    super.onPageFinished(view, url)
+                    // 16:9 @ width:100% players overflow taller-than-16:9 screens
+                    // and crop; shrink the player to fit (retry: players inject async).
+                    applyVideoFitToScreen(view)
+                    view.postDelayed({ applyVideoFitToScreen(view) }, 1500)
+                    view.postDelayed({ applyVideoFitToScreen(view) }, 4000)
+                }
+            }
             webChromeClient = FullscreenWebChromeClient(this)
             loadUrl(embedUrl)
         }
@@ -208,6 +217,54 @@ private fun setWebViewMuted(webView: WebView, muted: Boolean) {
         "document.querySelectorAll('video,audio').forEach(function(e){e.muted=false;e.volume=1.0;});"
     }
     webView.evaluateJavascript(js, null)
+}
+
+/**
+ * Shrink oversized embed players so the whole picture stays visible.
+ *
+ * Embed players are built as 16:9 at width:100% (JW Player aspectratio:'16:9',
+ * width:'100%'), so on screens taller than 16:9 (19.5:9/20:9 phones in landscape)
+ * their height exceeds the viewport and the top/bottom of the picture is cropped
+ * off-screen. This JS only shrinks elements that would overflow and centers them;
+ * on true 16:9 screens it is a no-op. Delayed retries cover players that inject
+ * their DOM after page finish. Shared with RctiBrowserScreen (same package).
+ */
+internal fun applyVideoFitToScreen(webView: WebView) {
+    runCatching {
+        webView.evaluateJavascript(
+            """
+            (function(){
+              try{
+                var vw=window.innerWidth, vh=window.innerHeight;
+                if(!vw||!vh) return;
+                var s=document.createElement('style');
+                s.id='byte-tv-fit';
+                s.textContent='html,body{background:#000 !important;}';
+                (document.head||document.documentElement).appendChild(s);
+                var els=document.querySelectorAll('iframe,video');
+                for(var i=0;i<els.length;i++){
+                  var el=els[i];
+                  var r=el.getBoundingClientRect();
+                  if(r.width<200||r.height<100) continue;
+                  if(r.height>vh+2||r.width>vw+2){
+                    var sc=Math.min(vw/r.width, vh/r.height);
+                    if(sc<1){
+                      el.style.width=Math.floor(r.width*sc)+'px';
+                      el.style.height=Math.floor(r.height*sc)+'px';
+                      el.style.maxWidth='none';
+                      el.style.maxHeight='none';
+                      el.style.position='absolute';
+                      el.style.left=Math.max(0,Math.floor((vw-r.width*sc)/2))+'px';
+                      el.style.top=Math.max(0,Math.floor((vh-r.height*sc)/2))+'px';
+                    }
+                  }
+                }
+              }catch(e){}
+            })();
+            """.trimIndent(),
+            null
+        )
+    }
 }
 
 private class FullscreenWebChromeClient(private val webView: WebView) : WebChromeClient() {
