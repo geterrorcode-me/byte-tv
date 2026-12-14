@@ -11,8 +11,8 @@ android {
         applicationId = "com.byteai.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 34
-        versionName = "1.21.0"
+        versionCode = 35
+        versionName = "1.21.1"
     }
 
     signingConfigs {

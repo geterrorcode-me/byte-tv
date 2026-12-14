@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -121,7 +122,9 @@ fun ChannelList(
             .toSortedMap()
     }
 
-    Column(modifier = modifier.fillMaxSize().background(Bg)) {
+    // Edge-to-edge: background fills behind the transparent bars, content
+    // stays clear of the status bar / notch / gesture nav area.
+    Column(modifier = modifier.fillMaxSize().background(Bg).safeDrawingPadding()) {
         // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),

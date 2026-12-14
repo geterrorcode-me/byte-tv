@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -111,6 +113,8 @@ fun PlayerOverlay(
                         listOf(Color(0xB3000000), Color.Transparent)
                     )
                 )
+                // Stay clear of notch/status bar and gesture-nav area.
+                .statusBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -159,6 +163,8 @@ fun PlayerOverlay(
                         listOf(Color.Transparent, Color(0xB3000000))
                     )
                 )
+                // Stay clear of notch/status bar and gesture-nav area.
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Row(
