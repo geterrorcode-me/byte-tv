@@ -220,14 +220,24 @@ private fun setWebViewMuted(webView: WebView, muted: Boolean) {
 }
 
 /**
- * Shrink oversized embed players so the whole picture stays visible.
+ * Force the biggest embed player surface into a fitted 16:9 box so no part of
+ * the picture is cropped.
  *
- * Embed players are built as 16:9 at width:100% (JW Player aspectratio:'16:9',
- * width:'100%'), so on screens taller than 16:9 (19.5:9/20:9 phones in landscape)
- * their height exceeds the viewport and the top/bottom of the picture is cropped
- * off-screen. This JS only shrinks elements that would overflow and centers them;
- * on true 16:9 screens it is a no-op. Delayed retries cover players that inject
- * their DOM after page finish. Shared with RctiBrowserScreen (same package).
+ * Embed players (JW Player aspectratio:'16:9', width:'100%') size themselves to
+ * the width of their container. On screens taller than 16:9 (19.5:9/20:9 phones
+ * in landscape) that makes the box taller than the viewport and the top/bottom
+ * of the picture falls off-screen.
+ *
+ * For RCTI+ the visible picture lives inside a cross-origin iframe
+ * (embed.rctiplus.com) that this wrapper page (sindikasi) cannot inspect, and
+ * the iframe itself fills the wrapper viewport, so shrink-only-if-overflowing
+ * logic never fires. The fix therefore always constrains the largest
+ * iframe/video element to a centered letterboxed 16:9 box; the inner player
+ * then renders its full 16:9 picture inside that box. On true 16:9 screens the
+ * fitted box equals the full screen. Delayed retries (callers postDelayed at
+ * 1500/4000ms) cover players that inject their DOM after page finish, and a
+ * resize listener keeps the fit correct across orientation changes. Shared
+ * with RctiBrowserScreen (same package).
  */
 internal fun applyVideoFitToScreen(webView: WebView) {
     runCatching {
@@ -237,27 +247,41 @@ internal fun applyVideoFitToScreen(webView: WebView) {
               try{
                 var vw=window.innerWidth, vh=window.innerHeight;
                 if(!vw||!vh) return;
-                var s=document.createElement('style');
-                s.id='byte-tv-fit';
-                s.textContent='html,body{background:#000 !important;}';
-                (document.head||document.documentElement).appendChild(s);
+                var s=document.querySelector('style#byte-tv-fit');
+                if(!s){
+                  s=document.createElement('style');
+                  s.id='byte-tv-fit';
+                  s.textContent='html,body{background:#000 !important;margin:0 !important;padding:0 !important;overflow:hidden !important;}';
+                  (document.head||document.documentElement).appendChild(s);
+                }
                 var els=document.querySelectorAll('iframe,video');
+                var best=null, bestArea=0;
                 for(var i=0;i<els.length;i++){
-                  var el=els[i];
-                  var r=el.getBoundingClientRect();
+                  var r=els[i].getBoundingClientRect();
                   if(r.width<200||r.height<100) continue;
-                  if(r.height>vh+2||r.width>vw+2){
-                    var sc=Math.min(vw/r.width, vh/r.height);
-                    if(sc<1){
-                      el.style.width=Math.floor(r.width*sc)+'px';
-                      el.style.height=Math.floor(r.height*sc)+'px';
-                      el.style.maxWidth='none';
-                      el.style.maxHeight='none';
-                      el.style.position='absolute';
-                      el.style.left=Math.max(0,Math.floor((vw-r.width*sc)/2))+'px';
-                      el.style.top=Math.max(0,Math.floor((vh-r.height*sc)/2))+'px';
-                    }
-                  }
+                  var area=r.width*r.height;
+                  if(area>bestArea){bestArea=area;best=els[i];}
+                }
+                if(!best) return;
+                var applyFit=function(){
+                  var w=Math.min(vw, Math.floor(vh*16/9));
+                  var h=Math.floor(w*9/16);
+                  best.style.width=w+'px';
+                  best.style.height=h+'px';
+                  best.style.maxWidth='none';
+                  best.style.maxHeight='none';
+                  best.style.position='absolute';
+                  best.style.left=Math.max(0,Math.floor((vw-w)/2))+'px';
+                  best.style.top=Math.max(0,Math.floor((vh-h)/2))+'px';
+                  best.style.zIndex='2147483647';
+                };
+                applyFit();
+                if(!best.getAttribute('data-byte-fit')){
+                  best.setAttribute('data-byte-fit','1');
+                  window.addEventListener('resize',function(){
+                    vw=window.innerWidth; vh=window.innerHeight;
+                    applyFit();
+                  });
                 }
               }catch(e){}
             })();
