@@ -76,6 +76,7 @@ fun SettingsScreen(
     var customUrl by remember { mutableStateOf(TextFieldValue(prefs.getCustomPlaylistUrl())) }
     var activeCustomUrl by remember { mutableStateOf(prefs.getCustomPlaylistUrl()) }
     var savedMsg by remember { mutableStateOf<String?>(null) }
+    val systemDark = isSystemInDarkTheme()
 
     Column(
         modifier = Modifier
@@ -188,7 +189,7 @@ fun SettingsScreen(
                     Switch(
                         checked = currentThemeMode == "system",
                         onCheckedChange = { v ->
-                            val mode = if (v) "system" else if (isSystemInDarkTheme()) "dark" else "light"
+                            val mode = if (v) "system" else if (systemDark) "dark" else "light"
                             currentThemeMode = mode
                             prefs.setThemeMode(mode)
                             onThemeChanged(mode)
