@@ -5,7 +5,7 @@
   <img src="app/src/main/res/drawable-nodpi/byte_tv_logo_light.png" width="440" alt="Byte TV — Nonton TV Indonesia di TV & HP kamu, gratis.">
 </picture>
 
-### 📺 Nonton 199 Channel TV Indonesia di Android TV & HP — Gratis, Ringan, Sekali Tap
+### 📺 Nonton 198 Channel TV Indonesia di Android TV & HP — Gratis, Ringan, Sekali Tap
 
 [![](https://img.shields.io/github/v/release/geterrorcode-me/byte-tv?label=Rilis%20Terbaru&color=00b4d8)](https://github.com/geterrorcode-me/byte-tv/releases/latest)
 [![](https://img.shields.io/github/downloads/geterrorcode-me/byte-tv/total?color=2ec4b6)](https://github.com/geterrorcode-me/byte-tv/releases)
@@ -16,7 +16,7 @@
 
 [⬇️ Download APK](https://github.com/geterrorcode-me/byte-tv/releases/latest) ·
 [✨ Fitur](#-sorotan-fitur) ·
-[📡 Channel](#-199-channel-kategori) ·
+[📡 Channel](#-198-channel-kategori) ·
 [🚀 Cara Install](#-cara-install-1-menit) ·
 [🛠️ Build Sendiri](#-build-apk) ·
 [⚙️ Konfigurasi Playlist](#%EF%B8%8F-konfigurasi-channel)
@@ -29,7 +29,7 @@
 
 **Byte TV** adalah aplikasi streaming TV Indonesia untuk **Android TV** dan **HP** — dalam *satu* APK yang sama. Buka aplikasinya, tap/OK channel favoritmu, dan siaran langsung jalan seketika. Tanpa daftar, tanpa ribet, langsung full-screen.
 
-Playlist **199 channel** sudah tertanam di dalam aplikasi sehingga tetap bisa jalan offline-first (dan bisa diganti kapan saja dengan URL playlist onlinemu sendiri lewat menu Pengaturan — tanpa perlu rebuild). Player-nya memakai **Media3/ExoPlayer** untuk stream HLS/DASH, plus dukungan embed **WebView** untuk situs seperti RCTI+ dan YouTube.
+Playlist **198 channel** sudah tertanam di dalam aplikasi sehingga tetap bisa jalan offline-first (dan bisa diganti kapan saja dengan URL playlist onlinemu sendiri lewat menu Pengaturan — tanpa perlu rebuild). Player-nya memakai **Media3/ExoPlayer** untuk stream HLS/DASH, plus dukungan embed **WebView** untuk situs seperti RCTI+ dan YouTube.
 
 Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 
@@ -37,7 +37,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 
 | | Fitur | Keterangan |
 |---|---|---|
-| 📡 | **199 channel Indonesia** | Nasional & Umum, Berita, Religi, TV Lokal, TVRI Nasional + 30 TVRI Daerah — ter-bundle, jalan offline |
+| 📡 | **198 channel Indonesia** | Nasional & Umum, Berita, Religi, TV Lokal, TVRI Nasional + 30 TVRI Daerah — ter-bundle, jalan offline |
 | 🎬 | **Sekali tap = langsung putar** | Full-screen seketika, tanpa memilih mode player |
 | 🔑 | **Channel premium bisa diputar** | RCTI/MNCTV/GTV via embed RCTI+, Trans7/TransTV via embed detik — WebView fullscreen 16:9 |
 | 🖼️ | **Logo channel asli** | Dari `tvg-logo` playlist, dengan fallback tile inisial warna-warni |
@@ -50,7 +50,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 | 🌐 | **Playlist online custom** | Isi URL M3U-mu sendiri di Pengaturan; gagal muat → otomatis fallback ke bawaan |
 | 📱 | **TV + HP, satu APK** | Leanback launcher + navigasi D-pad di TV, sentuhan penuh di HP |
 
-## 📡 199 Channel per Kategori
+## 📡 198 Channel per Kategori
 
 | Kategori | Jumlah |
 |---|---:|
@@ -59,9 +59,9 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 | TVRI Daerah | 30 |
 | TV Lokal | 19 |
 | Religi | 14 |
-| Berita | 10 |
+| Berita | 9 |
 | Hiburan & Film | 4 |
-| **Total** | **199** |
+| **Total** | **198** |
 
 > 💡 **Tentang channel premium:** Di playlist bawaan, RCTI, GTV, MNCTV, dan iNews Nasional diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; Trans7 & TransTV lewat embed detik; ANTV dan beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) tetap ada untuk playlist online custom — tapi saat ini tidak dipakai oleh playlist bawaan mana pun.
 
