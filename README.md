@@ -39,7 +39,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 |---|---|---|
 | 📡 | **202 channel Indonesia** | Nasional & Umum, Berita, Religi, TV Lokal, TVRI Nasional + 30 TVRI Daerah — ter-bundle, jalan offline |
 | 🎬 | **Sekali tap = langsung putar** | Full-screen seketika, tanpa memilih mode player |
-| 🔑 | **Channel premium bisa diputar** | RCTI, MNCTV, GTV, ANTV, Trans7, TransTV — didukung header khusus per-channel (`#EXTVLCOPT`) |
+| 🔑 | **Channel premium bisa diputar** | RCTI/MNCTV/GTV via embed RCTI+, Trans7/TransTV via embed detik — WebView fullscreen 16:9 |
 | 🖼️ | **Logo channel asli** | Dari `tvg-logo` playlist, dengan fallback tile inisial warna-warni |
 | ★ | **Favorit & Terakhir Ditonton** | Tersimpan lokal + opsi **lanjut otomatis** ke channel terakhir saat app dibuka |
 | ⏫⏬ | **Ganti channel tanpa keluar player** | Tombol **↑/↓** (D-pad/keyboard) atau **swipe vertikal** di HP |
@@ -63,7 +63,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 | Hiburan & Film | 4 |
 | **Total** | **202** |
 
-> 💡 **Tentang channel premium:** RCTI, MNCTV, GTV, ANTV, Trans7, dan TransTV butuh header `User-Agent` + `Referer` khusus agar server stream mau melayani. Byte TV membaca header ini dari playlist (`#EXTVLCOPT`) dan mengirimkannya per-channel lewat ExoPlayer — diuji langsung dan terbukti membuka channel-channel yang sebelumnya "403". RCTI+ ditangani lewat embed browser in-app yang pas 16:9 di layar tinggi.
+> 💡 **Tentang channel premium:** Di playlist bawaan, RCTI, GTV, iNews, dan MNCTV diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; Trans7 & TransTV lewat embed detik, ANTV dan beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) tetap ada untuk playlist online custom — tapi saat ini tidak dipakai oleh playlist bawaan mana pun.
 
 ## 🕹️ Kontrol di Remote / Layar
 
@@ -128,13 +128,13 @@ Ubah daftar channel dengan mengedit `app/src/main/assets/channels.m3u`, **atau**
 | `yt://<videoId>` | Embed YouTube live |
 | `embed://<url>` | Halaman embed WebView (RCTI+, Vidio, detik, dll.) |
 
-Contoh channel premium:
+Contoh entry dengan header khusus (format playlist online custom — dijalankan lewat ExoPlayer dengan header per-channel):
 
 ```m3u
-#EXTINF:-1 tvg-name="RCTI" group-title="Nasional & Umum",RCTI
+#EXTINF:-1 tvg-name="Contoh Channel" group-title="Nasional & Umum",Contoh Channel
 #EXTVLCOPT:http-user-agent=NSPlayer/12.00.9651.000
-#EXTVLCOPT:http-referrer=https://www.rctiplus.com/
-https://liveplus.rctiplus.id/RTMP-IN.m3u8
+#EXTVLCOPT:http-referrer=https://example.com/
+https://example.com/stream.m3u8
 ```
 
 ## 🧱 Tech Stack
@@ -143,7 +143,7 @@ https://liveplus.rctiplus.id/RTMP-IN.m3u8
 |---|---|
 | Bahasa | Kotlin 1.9.24 |
 | UI | Jetpack Compose (Material 3) + `androidx.tv:tv-material` |
-| Player | Media3 / ExoPlayer 1.3.1 (HLS + DASH, header per-channel) & WebView (embed) |
+| Player | Media3 / ExoPlayer 1.3.1 (HLS + DASH; header per-channel dari `#EXTVLCOPT` untuk playlist custom) & WebView (embed) |
 | Build | Gradle 8.9 · AGP 8.5.2 · JDK 17 · CI GitHub Actions |
 | Platform | minSdk 23 (Android 6.0+) · targetSdk 34 · rilis terkini **v1.22.0** |
 
@@ -169,7 +169,7 @@ byte-tv/
 | v1.21.1 | Bar sistem transparan edge-to-edge, layar tetap menyala saat memutar |
 | v1.21.0 | 🚀 Tap-to-play fullscreen, logo asli + fallback, favorit, riwayat + auto-resume, grid/list, overlay + channel hopping, Pengaturan + playlist online |
 | v1.20.x | RCTI+ stabil di WebView fullscreen TV (`LAYER_TYPE_NONE`) |
-| v1.4 | 🔑 Header per-channel (`#EXTVLCOPT`) membuka RCTI, MNCTV, GTV, ANTV, Trans7, TransTV |
+| v1.4 | 🔑 Header per-channel (`#EXTVLCOPT`) ditambahkan untuk channel yang butuh User-Agent/Referer khusus (jalur ini kemudian digantikan embed di playlist bawaan) |
 | v1.0 | 📡 Rilis awal IPTV Indonesia untuk Android TV |
 
 Detail lengkap tiap perubahan ada di tab [**Releases**](https://github.com/geterrorcode-me/byte-tv/releases).
