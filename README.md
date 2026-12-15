@@ -123,8 +123,8 @@ Ubah daftar channel dengan mengedit `app/src/main/assets/channels.m3u`, **atau**
 | Direktif | Fungsi |
 |---|---|
 | `#EXTINF` | Info channel + `group-title` + `tvg-logo` (URL logo, opsional) |
-| `#EXTVLCOPT:http-user-agent=` | User-Agent khusus (mis. `NSPlayer`, `DENSGO`, `TVRIKLIK`) |
-| `#EXTVLCOPT:http-referrer=` | Referer (mis. `https://www.rctiplus.com/`) |
+| `#EXTVLCOPT:http-user-agent=` | User-Agent khusus per-channel (nilai sesuai kebutuhan server stream, mis. `MyPlayer/1.0`) |
+| `#EXTVLCOPT:http-referrer=` | Referer per-channel (mis. `https://example.com/`) |
 | `yt://<videoId>` | Embed YouTube live |
 | `embed://<url>` | Halaman embed WebView (RCTI+, Vidio, detik, dll.) |
 
@@ -132,7 +132,7 @@ Contoh entry dengan header khusus (format playlist online custom — dijalankan 
 
 ```m3u
 #EXTINF:-1 tvg-name="Contoh Channel" group-title="Nasional & Umum",Contoh Channel
-#EXTVLCOPT:http-user-agent=NSPlayer/12.00.9651.000
+#EXTVLCOPT:http-user-agent=MyPlayer/1.0
 #EXTVLCOPT:http-referrer=https://example.com/
 https://example.com/stream.m3u8
 ```
