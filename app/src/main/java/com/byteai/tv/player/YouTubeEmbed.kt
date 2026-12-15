@@ -3,13 +3,19 @@ package com.byteai.tv.player
 /**
  * Real HTTPS origin the wrapper page is served from.
  *
- * Serves via androidx.webkit WebViewAssetLoader, which intercepts requests
- * for this host and answers from the app's assets. This is the Android
- * equivalent of the Glance portal serving tvplayer.html from
- * https://pbs.my.id: a genuine HTTPS origin YouTube's 152/153 referrer
- * validation accepts because the page it validates really lives there.
- * Builds 58-61 instead impersonated https://www.youtube.com/ via
- * loadDataWithBaseURL (opaque synthetic origin) and stayed black on device.
+ * Served via androidx.webkit WebViewAssetLoader from a custom PathHandler
+ * (see YouTubePlayerScreen), which intercepts requests for this host and
+ * answers with the generated wrapper HTML. This is the Android equivalent
+ * of the Glance portal serving tvplayer.html from https://pbs.my.id: a
+ * genuine HTTPS origin YouTube's 152/153 referrer validation accepts
+ * because the page it validates really lives there. Builds 58-61 instead
+ * impersonated https://www.youtube.com/ via loadDataWithBaseURL (opaque
+ * synthetic origin) and stayed black on device.
+ *
+ * Build-63 regression: AssetsPathHandler was registered for /assets/ and
+ * returned a non-null 404 WebResourceResponse for the missing index.html
+ * asset (documented behavior), shadowing the in-memory handler — the
+ * WebView showed its default error icon and the wrapper never rendered.
  */
 internal const val YOUTUBE_EMBED_ORIGIN = "https://appassets.androidplatform.net"
 
@@ -72,6 +78,22 @@ internal fun buildYouTubeEmbedHtml(videoId: String): String {
  */
 internal fun youTubeWebViewLayerType(html: String): Int =
     if (html.contains("<iframe", ignoreCase = true)) 0 else 2
+
+/** Suffix path (after the registered `/assets/` prefix) of the wrapper page. */
+internal const val YOUTUBE_WRAPPER_PATH = "index.html"
+
+/**
+ * Decision for the custom WebViewAssetLoader PathHandler: HTML to serve for
+ * [path] (the suffix after the registered prefix), or null to decline.
+ *
+ * Declining (null) is load-bearing: WebViewAssetLoader then falls through
+ * to the network for that path. Returning a response for anything but the
+ * main document would either shadow the youtube-nocookie iframe / script
+ * requests or reproduce the build-63 bug, where a non-null 404 response
+ * for a missing asset hid the wrapper entirely.
+ */
+internal fun youTubeWrapperHtmlForPath(path: String, videoId: String): String? =
+    if (path == YOUTUBE_WRAPPER_PATH) buildYouTubeEmbedHtml(videoId) else null
 
 /**
  * Strips the "; wv" token Android's default WebView UA carries — some

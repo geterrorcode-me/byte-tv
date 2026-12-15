@@ -2,6 +2,8 @@ package com.byteai.tv.player
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -111,5 +113,22 @@ class YouTubeEmbedTest {
         assertTrue(html.contains("enablejsapi=1"))
         assertTrue(html.contains("onYouTubeIframeAPIReady"))
         assertTrue(html.contains("unMute"))
+    }
+
+    @Test
+    fun `wrapper path handler serves html only for the main document`() {
+        // Build-63 regression: AssetsPathHandler was registered for /assets/
+        // and returned a non-null 404 WebResourceResponse for the missing
+        // index.html asset, shadowing the in-memory handler below it — the
+        // WebView showed its default error icon (Android logo) instead of
+        // the player. The fix serves the wrapper from a custom PathHandler
+        // that returns null for everything except the main document path,
+        // so no other request is ever shadowed.
+        val html = youTubeWrapperHtmlForPath("index.html", "tiIOHgDI3Ow")
+        assertNotNull(html)
+        assertTrue(html!!.contains("https://www.youtube-nocookie.com/embed/tiIOHgDI3Ow?"))
+        assertNull(youTubeWrapperHtmlForPath("favicon.ico", "tiIOHgDI3Ow"))
+        assertNull(youTubeWrapperHtmlForPath("channels.m3u", "tiIOHgDI3Ow"))
+        assertNull(youTubeWrapperHtmlForPath("", "tiIOHgDI3Ow"))
     }
 }

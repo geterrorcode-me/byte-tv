@@ -29,6 +29,14 @@ import androidx.webkit.WebViewAssetLoader
  * whose embedding page genuinely lives at the origin it claims; the
  * previous loadDataWithBaseURL wrapper impersonating youtube.com had an
  * opaque synthetic origin and rendered black on device.
+ *
+ * The wrapper is produced by a custom PathHandler (the documented pattern
+ * for generated content), NOT AssetsPathHandler: AssetsPathHandler returns
+ * a non-null 404 response for a missing asset file, which shadowed the
+ * wrapper on build-63 and left the WebView's default error icon on screen.
+ * [youTubeWrapperHtmlForPath] decides which paths get HTML; every other
+ * request (nocookie iframe, iframe_api, player internals) falls through
+ * to the network.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -39,8 +47,22 @@ fun YouTubePlayerScreen(
 ) {
     val context = LocalContext.current
     val webView = remember(videoId) {
+        // Custom PathHandler is the ONLY handler for /assets/: it serves the
+        // generated wrapper for the main document and returns null for every
+        // other path so those requests fall through to the network.
+        // AssetsPathHandler must NOT be registered here — for a missing
+        // asset it returns a non-null 404 response, which is exactly what
+        // hid the wrapper on build-63.
         val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+            .addPathHandler("/assets/", object : WebViewAssetLoader.PathHandler {
+                override fun handle(path: String): WebResourceResponse? {
+                    val html = youTubeWrapperHtmlForPath(path, videoId) ?: return null
+                    return WebResourceResponse(
+                        "text/html", "UTF-8",
+                        html.byteInputStream(Charsets.UTF_8)
+                    )
+                }
+            })
             .build()
         WebView(context).apply {
             setBackgroundColor(Color.BLACK)
@@ -56,24 +78,13 @@ fun YouTubePlayerScreen(
             setLayerType(youTubeWebViewLayerType(wrapperHtml), null)
             settings.userAgentString = sanitizeWebViewUserAgent(settings.userAgentString)
             webViewClient = object : WebViewClient() {
+                // Sole delegation point: the loader answers for the wrapper
+                // document path and declines (null) everything else, which
+                // WebView then resolves over the network as usual.
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: android.webkit.WebResourceRequest
-                ): WebResourceResponse? {
-                    val url = request.url.toString()
-                    val response = assetLoader.shouldInterceptRequest(request.url)
-                    if (response != null) return response
-                    // Serve the wrapper page itself from the asset-loader
-                    // origin; every other request (the nocookie iframe,
-                    // iframe_api script, player internals) goes to network.
-                    if (url.startsWith("$YOUTUBE_EMBED_ORIGIN/assets/index.html")) {
-                        return WebResourceResponse(
-                            "text/html", "UTF-8",
-                            wrapperHtml.byteInputStream(Charsets.UTF_8)
-                        )
-                    }
-                    return null
-                }
+                ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
             }
             webChromeClient = WebChromeClient()
 
