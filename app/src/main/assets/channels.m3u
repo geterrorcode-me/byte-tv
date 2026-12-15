@@ -385,10 +385,12 @@ embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM
 #EXTINF:-1 tvg-name="Trans7" group-title="Nasional & Umum" tvg-embed="https://20.detik.com/watch/livestreaming-trans7",Trans7
 embed://https://20.detik.com/watch/livestreaming-trans7
 #EXTINF:-1 tvg-name="Trans 7 HD" group-title="Nasional & Umum",Trans 7 HD
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 tvg-name="TransTV" group-title="Nasional & Umum" tvg-embed="https://20.detik.com/watch/livestreaming-transtv",TransTV
 embed://https://20.detik.com/watch/livestreaming-transtv
 #EXTINF:-1 tvg-name="Trans TV HD" group-title="Nasional & Umum",Trans TV HD
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36
 https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 tvg-name="CNN Indonesia" group-title="Nasional & Umum" tvg-embed="https://www.cnnindonesia.com/tv/embed?ref=transmedia",CNN Indonesia
 embed://https://www.cnnindonesia.com/tv/embed?ref=transmedia

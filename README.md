@@ -66,7 +66,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 | Hiburan & Film | 4 |
 | **Total** | **204** |
 
-> 💡 **Tentang channel premium:** Di playlist bawaan, RCTI diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; GTV, MNCTV, ANTV HD, Indosiar HD, SCTV HD, dan iNews Nasional lewat stream langsung; Trans7 & TransTV lewat embed detik, plus varian Trans 7 HD & Trans TV HD via stream langsung; beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) tetap ada untuk playlist online custom — tapi saat ini tidak dipakai oleh playlist bawaan mana pun.
+> 💡 **Tentang channel premium:** Di playlist bawaan, RCTI diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; GTV, MNCTV, ANTV HD, Indosiar HD, SCTV HD, dan iNews Nasional lewat stream langsung; Trans7 & TransTV lewat embed detik, plus varian Trans 7 HD & Trans TV HD via stream langsung dengan User-Agent khusus per-channel (`#EXTVLCOPT`); beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) juga tersedia untuk playlist online custom.
 
 ## 🕹️ Kontrol di Remote / Layar
 
