@@ -71,9 +71,11 @@ fun YouTubePlayerScreen(
             settings.mediaPlaybackRequiresUserGesture = false
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
-            // LAYER_TYPE_NONE (not HARDWARE): the wrapper page embeds the
-            // player in an iframe; hardware layers render iframe video as a
-            // black screen on many TV boxes (same fix as RctiBrowserScreen).
+            // HARDWARE layer (see youTubeWebViewLayerType): YouTube's MSE
+            // video frames inside the iframe do not composite under
+            // LAYER_TYPE_NONE on TV boxes — audio played, picture stayed
+            // black (build-64). This deliberately differs from
+            // RctiBrowserScreen's NONE layer, which covers JWPlayer.
             val wrapperHtml = buildYouTubeEmbedHtml(videoId)
             setLayerType(youTubeWebViewLayerType(wrapperHtml), null)
             settings.userAgentString = sanitizeWebViewUserAgent(settings.userAgentString)

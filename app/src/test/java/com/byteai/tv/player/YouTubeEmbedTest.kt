@@ -67,12 +67,16 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun `iframe wrapper uses none layer while direct page uses hardware layer`() {
+    fun `iframe wrapper uses hardware layer so mse video frames composite`() {
         // Android View constants mirrored as literals: NONE = 0, HARDWARE = 2.
-        // Hardware layers render iframe video black on many TV boxes (same
-        // failure RctiBrowserScreen documents), so the iframe wrapper must
-        // use NONE; a direct top-level embed page keeps HARDWARE.
-        assertEquals(0, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
+        // Device evidence (build-64, wrapper correctly served, audio playing,
+        // picture black): YouTube's MSE <video> frames inside the iframe do
+        // not composite under LAYER_TYPE_NONE on this TV box — the documented
+        // "black screen with audio only" failure. Commit 88bbcff fixed the
+        // same symptom with HARDWARE for the YouTube player. The NONE-layer
+        // precedent in RctiBrowserScreen covers JWPlayer, a different render
+        // path, and does not apply here.
+        assertEquals(2, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
         assertEquals(2, youTubeWebViewLayerType("<html><body>direct embed</body></html>"))
     }
 
@@ -90,7 +94,7 @@ class YouTubeEmbedTest {
         assertEquals("https://appassets.androidplatform.net", YOUTUBE_EMBED_ORIGIN)
         assertFalse(YOUTUBE_EMBED_ORIGIN.contains("youtube"))
         assertEquals("/assets/index.html?id=tiIOHgDI3Ow", youtubeEmbedPath("tiIOHgDI3Ow"))
-        assertEquals(0, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
+        assertEquals(2, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
     }
 
     @Test

@@ -66,18 +66,22 @@ internal fun buildYouTubeEmbedHtml(videoId: String): String {
 }
 
 /**
- * Android View layer type for the YouTube WebView's loaded HTML. Returned as
- * the raw Android constant value (LAYER_TYPE_NONE = 0, LAYER_TYPE_HARDWARE = 2)
- * so JVM unit tests can pin the policy without Android classes.
+ * Android View layer type for the YouTube WebView. Returned as the raw
+ * Android constant value (LAYER_TYPE_NONE = 0, LAYER_TYPE_HARDWARE = 2) so
+ * JVM unit tests can pin the policy without Android classes.
  *
- * Hardware layers render iframe video as a black screen on many TV boxes —
- * the same failure RctiBrowserScreen documents for RCTI+ iframes. Our wrapper
- * page embeds the real player in an <iframe>, so it must use LAYER_TYPE_NONE.
- * A direct top-level embed page (no iframe) keeps HARDWARE, which is the
- * configuration that historically fixed the older black-screen issue.
+ * HARDWARE for every page shape: on this TV box the YouTube player's MSE
+ * <video> frames inside the wrapper iframe do not composite under
+ * LAYER_TYPE_NONE — build-64 played audio with a black picture, the
+ * documented "black screen with audio only" failure. Commit 88bbcff fixed
+ * the same symptom with HARDWARE for this player. The NONE-layer precedent
+ * in RctiBrowserScreen covers RCTI+'s JWPlayer (a different render path);
+ * it does not apply to YouTube's MSE pipeline.
+ *
+ * [html] is accepted so callers/tests pin the policy against the actual
+ * wrapper markup; the policy itself is unconditional.
  */
-internal fun youTubeWebViewLayerType(html: String): Int =
-    if (html.contains("<iframe", ignoreCase = true)) 0 else 2
+internal fun youTubeWebViewLayerType(html: String): Int = 2
 
 /** Suffix path (after the registered `/assets/` prefix) of the wrapper page. */
 internal const val YOUTUBE_WRAPPER_PATH = "index.html"
