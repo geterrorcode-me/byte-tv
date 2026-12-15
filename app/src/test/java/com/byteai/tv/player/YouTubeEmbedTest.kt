@@ -21,9 +21,13 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun `embed html uses nocookie embed url with origin and autoplay params`() {
+    fun `embed html uses www embed url with origin and autoplay params`() {
         val html = buildYouTubeEmbedHtml("tiIOHgDI3Ow")
-        assertTrue(html.contains("https://www.youtube-nocookie.com/embed/tiIOHgDI3Ow?"))
+        // Parent page is served from www.youtube.com (loadDataWithBaseURL), so
+        // the iframe must use the same www.youtube.com/embed domain — the
+        // youtube-nocookie domain black-screens in WebView on origin mismatch.
+        assertTrue(html.contains("https://www.youtube.com/embed/tiIOHgDI3Ow?"))
+        assertFalse(html.contains("youtube-nocookie"))
         assertTrue(html.contains("origin=https%3A%2F%2Fwww.youtube.com"))
         assertTrue(html.contains("autoplay=1"))
         assertTrue(html.contains("playsinline=1"))

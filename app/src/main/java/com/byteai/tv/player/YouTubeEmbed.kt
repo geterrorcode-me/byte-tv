@@ -22,7 +22,7 @@ internal fun buildYouTubeEmbedHtml(videoId: String): String {
         .replace("\"", "&quot;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-    val embedUrl = "https://www.youtube-nocookie.com/embed/$safeId" +
+    val embedUrl = "https://www.youtube.com/embed/$safeId" +
         "?autoplay=1&playsinline=1&rel=0&controls=1&fs=1&iv_load_policy=3&mute=0" +
         "&origin=https%3A%2F%2Fwww.youtube.com"
     return "<!DOCTYPE html><html><head>" +
