@@ -58,9 +58,10 @@ fun YouTubePlayerScreen(
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView,
-                    url: String
+                    request: android.webkit.WebResourceRequest
                 ): WebResourceResponse? {
-                    val response = assetLoader.shouldInterceptRequest(url)
+                    val url = request.url.toString()
+                    val response = assetLoader.shouldInterceptRequest(request.url)
                     if (response != null) return response
                     // Serve the wrapper page itself from the asset-loader
                     // origin; every other request (the nocookie iframe,

@@ -92,6 +92,20 @@ class YouTubeEmbedTest {
     }
 
     @Test
+    fun `asset loader claim matches the embed url prefix`() {
+        // shouldInterceptRequest receives a Uri; the screen compares its
+        // string form against the claimed prefix. A mismatch (e.g. missing
+        // "https://" scheme) silently never intercepts and YouTube gets
+        // nothing -> black screen. Pin the contract here.
+        val url = "$YOUTUBE_EMBED_ORIGIN${youtubeEmbedPath("tiIOHgDI3Ow")}"
+        assertTrue(url.startsWith("https://appassets.androidplatform.net/assets/index.html"))
+        assertEquals(
+            "https://appassets.androidplatform.net/assets/index.html?id=tiIOHgDI3Ow",
+            url
+        )
+    }
+
+    @Test
     fun `embed html enables js api so it can unmute after play`() {
         val html = buildYouTubeEmbedHtml("tiIOHgDI3Ow")
         assertTrue(html.contains("enablejsapi=1"))
