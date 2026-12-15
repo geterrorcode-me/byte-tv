@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,13 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewAssetLoader
 
 /**
  * YouTube Live player via WebView.
  *
- * YouTube's embedded player validates the embedding page's origin and
- * referrer (errors 152/153). The wrapper HTML in [buildYouTubeEmbedHtml]
- * provides both.
+ * The wrapper HTML (see [buildYouTubeEmbedHtml]) is served from a real
+ * HTTPS origin by [WebViewAssetLoader] — the Android equivalent of the
+ * Glance portal serving its player page from https://pbs.my.id. YouTube's
+ * embedded-player referrer validation (errors 152/153) accepts embeds
+ * whose embedding page genuinely lives at the origin it claims; the
+ * previous loadDataWithBaseURL wrapper impersonating youtube.com had an
+ * opaque synthetic origin and rendered black on device.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -33,6 +39,9 @@ fun YouTubePlayerScreen(
 ) {
     val context = LocalContext.current
     val webView = remember(videoId) {
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+            .build()
         WebView(context).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -46,7 +55,25 @@ fun YouTubePlayerScreen(
             val wrapperHtml = buildYouTubeEmbedHtml(videoId)
             setLayerType(youTubeWebViewLayerType(wrapperHtml), null)
             settings.userAgentString = sanitizeWebViewUserAgent(settings.userAgentString)
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    url: String
+                ): WebResourceResponse? {
+                    val response = assetLoader.shouldInterceptRequest(url)
+                    if (response != null) return response
+                    // Serve the wrapper page itself from the asset-loader
+                    // origin; every other request (the nocookie iframe,
+                    // iframe_api script, player internals) goes to network.
+                    if (url.startsWith("$YOUTUBE_EMBED_ORIGIN/assets/index.html")) {
+                        return WebResourceResponse(
+                            "text/html", "UTF-8",
+                            wrapperHtml.byteInputStream(Charsets.UTF_8)
+                        )
+                    }
+                    return null
+                }
+            }
             webChromeClient = WebChromeClient()
 
             // Same cookie setup as EmbedPlayerScreen/RctiBrowserScreen: the
@@ -54,15 +81,7 @@ fun YouTubePlayerScreen(
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
-            // Wrapper page served from a trusted origin so the iframe's
-            // origin/referrer validation passes (fixes embed error 152-4).
-            loadDataWithBaseURL(
-                YOUTUBE_EMBED_BASE_URL,
-                wrapperHtml,
-                "text/html",
-                "UTF-8",
-                null
-            )
+            loadUrl("$YOUTUBE_EMBED_ORIGIN${youtubeEmbedPath(videoId)}")
         }
     }
 

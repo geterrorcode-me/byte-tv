@@ -1,20 +1,37 @@
 package com.byteai.tv.player
 
-/** Trusted origin the wrapper page is served from (via loadDataWithBaseURL). */
-internal const val YOUTUBE_EMBED_BASE_URL = "https://www.youtube.com/"
+/**
+ * Real HTTPS origin the wrapper page is served from.
+ *
+ * Serves via androidx.webkit WebViewAssetLoader, which intercepts requests
+ * for this host and answers from the app's assets. This is the Android
+ * equivalent of the Glance portal serving tvplayer.html from
+ * https://pbs.my.id: a genuine HTTPS origin YouTube's 152/153 referrer
+ * validation accepts because the page it validates really lives there.
+ * Builds 58-61 instead impersonated https://www.youtube.com/ via
+ * loadDataWithBaseURL (opaque synthetic origin) and stayed black on device.
+ */
+internal const val YOUTUBE_EMBED_ORIGIN = "https://appassets.androidplatform.net"
 
-/** Referrer-Policy YouTube's 152/153 validation expects on the embedding page. */
+/** Referrer-Policy the embedding page sends, as YouTube's docs prescribe. */
 internal const val YOUTUBE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
+/** WebViewAssetLoader path serving [buildYouTubeEmbedHtml] for [videoId]. */
+internal fun youtubeEmbedPath(videoId: String): String {
+    val safeId = videoId
+        .replace("&", "&amp;")
+        .replace("\"", "&quot;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    return "/assets/index.html?id=$safeId"
+}
+
 /**
- * Wrapper HTML for the YouTube embed. YouTube rejects embeds that carry no
- * valid origin/referrer (error 152 family, e.g. "152-4 This video is
- * unavailable"). Loading the embed URL directly as the top-level document
- * gives it a null origin, and a Referer header injected via
- * loadUrl(extraHeaders) only covers the main-frame request — so instead we
- * serve this wrapper from a trusted HTTPS origin (loadDataWithBaseURL) and
- * let the iframe carry the origin + referrer policy YouTube validates.
- * The iframe src is absolute, so no relative-resource breakage.
+ * Wrapper HTML for the YouTube embed, mirroring the working Glance portal
+ * player (tvplayer.html): a plain youtube-nocookie iframe with muted
+ * autoplay, no spoofed `origin` parameter. Muted autoplay is the only mode
+ * browsers/WebViews reliably start without a user gesture; once the player
+ * reports "playing", the IFrame API hook unmutes it.
  */
 internal fun buildYouTubeEmbedHtml(videoId: String): String {
     val safeId = videoId
@@ -22,18 +39,23 @@ internal fun buildYouTubeEmbedHtml(videoId: String): String {
         .replace("\"", "&quot;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-    val embedUrl = "https://www.youtube.com/embed/$safeId" +
-        "?autoplay=1&playsinline=1&rel=0&controls=1&fs=1&iv_load_policy=3&mute=0" +
-        "&origin=https%3A%2F%2Fwww.youtube.com"
+    val embedUrl = "https://www.youtube-nocookie.com/embed/$safeId" +
+        "?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1"
     return "<!DOCTYPE html><html><head>" +
         "<meta name=\"referrer\" content=\"$YOUTUBE_REFERRER_POLICY\">" +
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
         "<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style>" +
+        "<script src=\"https://www.youtube.com/iframe_api\"></script>" +
         "</head><body>" +
-        "<iframe width=\"100%\" height=\"100%\" src=\"$embedUrl\" " +
+        "<iframe id=\"ytplayer\" width=\"100%\" height=\"100%\" src=\"$embedUrl\" " +
         "referrerpolicy=\"$YOUTUBE_REFERRER_POLICY\" " +
         "allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\" " +
         "allowfullscreen></iframe>" +
+        "<script>" +
+        "var ytPlayer=null;" +
+        "function onYouTubeIframeAPIReady(){ytPlayer=new YT.Player('ytplayer',{events:{onStateChange:onYtState}});}" +
+        "function onYtState(e){if(e.data===1&&ytPlayer){try{ytPlayer.unMute();ytPlayer.setVolume(100);}catch(err){}}}" +
+        "</script>" +
         "</body></html>"
 }
 

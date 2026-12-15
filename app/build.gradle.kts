@@ -81,6 +81,10 @@ dependencies {
     // TV (leanback) - minimal, wrapped into app for both form factors
     implementation("androidx.tv:tv-material:1.0.0")
 
+    // WebViewAssetLoader: serve the YouTube wrapper page from a real HTTPS
+    // origin so YouTube's embed referrer validation accepts it (152-4 fix)
+    implementation("androidx.webkit:webkit:1.10.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }

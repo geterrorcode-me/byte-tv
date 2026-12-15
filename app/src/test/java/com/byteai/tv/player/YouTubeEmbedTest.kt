@@ -6,10 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Regression tests for YouTube embed error 152-4 ("This video is unavailable"
- * in embedded player). The player page must send a valid origin + referrer
- * (wrapper HTML with the youtube.com base URL) so YouTube's 152/153
- * referrer validation accepts the embed.
+ * Regression tests for YouTube embed error 152-4 / black screen. Builds 58-61
+ * served a synthetic wrapper via loadDataWithBaseURL with a spoofed
+ * www.youtube.com origin and stayed black on device. The working reference
+ * (Glance portal tvplayer.html) serves its page from a real HTTPS origin and
+ * embeds youtube-nocookie directly. These tests pin that architecture:
+ * WebViewAssetLoader serves the wrapper from appassets.androidplatform.net,
+ * the iframe is youtube-nocookie with muted autoplay and no origin param.
  */
 class YouTubeEmbedTest {
 
@@ -21,15 +24,18 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun `embed html uses www embed url with origin and autoplay params`() {
+    fun `embed html uses nocookie url without origin param and muted autoplay`() {
         val html = buildYouTubeEmbedHtml("tiIOHgDI3Ow")
-        // Parent page is served from www.youtube.com (loadDataWithBaseURL), so
-        // the iframe must use the same www.youtube.com/embed domain — the
-        // youtube-nocookie domain black-screens in WebView on origin mismatch.
-        assertTrue(html.contains("https://www.youtube.com/embed/tiIOHgDI3Ow?"))
-        assertFalse(html.contains("youtube-nocookie"))
-        assertTrue(html.contains("origin=https%3A%2F%2Fwww.youtube.com"))
+        // Mirrors the working Glance portal player (tvplayer.html): direct
+        // youtube-nocookie iframe, muted autoplay, no spoofed origin param.
+        // The wrapper is served from a real HTTPS origin (WebViewAssetLoader),
+        // which is what makes YouTube accept the embed — not a fake origin.
+        assertTrue(html.contains("https://www.youtube-nocookie.com/embed/tiIOHgDI3Ow?"))
+        assertFalse(html.contains("www.youtube.com/embed"))
+        assertFalse(html.contains("origin="))
         assertTrue(html.contains("autoplay=1"))
+        assertTrue(html.contains("mute=1"))
+        assertFalse(html.contains("mute=0"))
         assertTrue(html.contains("playsinline=1"))
     }
 
@@ -72,5 +78,24 @@ class YouTubeEmbedTest {
     fun `webview ua without wv token is untouched`() {
         val ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
         assertEquals(ua, sanitizeWebViewUserAgent(ua))
+    }
+
+    @Test
+    fun `embed host is the asset loader origin not youtube`() {
+        // The wrapper must be served from a real HTTPS origin owned by the
+        // app (WebViewAssetLoader), NOT impersonate youtube.com. A spoofed
+        // origin is what black-screened builds 58-61 on device.
+        assertEquals("https://appassets.androidplatform.net", YOUTUBE_EMBED_ORIGIN)
+        assertFalse(YOUTUBE_EMBED_ORIGIN.contains("youtube"))
+        assertEquals("/assets/index.html?id=tiIOHgDI3Ow", youtubeEmbedPath("tiIOHgDI3Ow"))
+        assertEquals(0, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
+    }
+
+    @Test
+    fun `embed html enables js api so it can unmute after play`() {
+        val html = buildYouTubeEmbedHtml("tiIOHgDI3Ow")
+        assertTrue(html.contains("enablejsapi=1"))
+        assertTrue(html.contains("onYouTubeIframeAPIReady"))
+        assertTrue(html.contains("unMute"))
     }
 }
