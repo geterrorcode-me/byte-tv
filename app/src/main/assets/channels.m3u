@@ -198,8 +198,6 @@ https://khano.nng.cloudns.us/live/m3u8/id/1de333734b1b7e0.m3u8
 https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8
 #EXTINF:-1 tvg-name="Al-Bahjah TV" group-title="Religi",Al-Bahjah TV
 http://202.150.161.117:8000/play/AlBahjahTV
-#EXTINF:-1 tvg-name="iNews HD" group-title="Nasional & Umum",iNews HD
-https://live.i-news.tv/hls/stream.m3u8
 #EXTINF:-1 tvg-name="Nabawi TV" group-title="Religi",Nabawi TV
 http://202.150.161.117:8000/play/NabawiTV
 #EXTINF:-1 tvg-name="Al Wafa Tarim (720p)" group-title="Religi",Al Wafa Tarim (720p)
@@ -380,8 +378,8 @@ https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGcmN0aSUyRmluZXdzaWQmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=
 #EXTINF:-1 tvg-name="GTV" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGZ3R2JTJGaW5ld3NpZCZoZWlnaHQ9MTAwJTI1JndpZHRoPTEwMCUyNQ==",GTV
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGZ3R2JTJGaW5ld3NpZCZoZWlnaHQ9MTAwJTI1JndpZHRoPTEwMCUyNQ==
-#EXTINF:-1 tvg-name="iNews" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGaW5ld3MlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1",iNews
-embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGaW5ld3MlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1
+#EXTINF:-1 tvg-name="iNews Nasional" group-title="Nasional & Umum",iNews Nasional
+yt://ZK3vyVwFbPM
 #EXTINF:-1 tvg-name="MNCTV" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGbW5jdHYlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1",MNCTV
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGbW5jdHYlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1
 #EXTINF:-1 tvg-name="IDX" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZpZHhjaGFubmVsLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=",IDX
@@ -396,10 +394,7 @@ embed://https://20.detik.com/watch/livestreaming-transtv
 embed://https://www.cnnindonesia.com/tv/embed?ref=transmedia
 #EXTINF:-1 tvg-name="SCTV" group-title="Nasional & Umum" tvg-embed="https://www.vidio.com/live/204-sctv-tv-stream/embed?autoplay=true&player_only=true&live_chat=false&mute=false",SCTV
 embed://https://www.vidio.com/live/204-sctv-tv-stream/embed?autoplay=true&player_only=true&live_chat=false&mute=false
-#EXTINF:-1 tvg-name="Metro TV" group-title="Nasional & Umum" tvg-embed="https://www.dailymotion.com/embed/video/k236ofBIxajxDiti8CY?autoPlay=1&queue-enable=false",Metro TV
-embed://https://www.dailymotion.com/embed/video/k236ofBIxajxDiti8CY?autoPlay=1&queue-enable=false
-#EXTINF:-1 tvg-name="Kompas TV" group-title="Nasional & Umum",Kompas TV
-yt://cOy8v5tGxOU
-yt://cOy8v5tGxOU
+#EXTINF:-1 tvg-name="Metro TV" group-title="Nasional & Umum",Metro TV
+yt://tiIOHgDI3Ow
 #EXTINF:-1 tvg-name="Berita Satu" group-title="Nasional & Umum" tvg-embed="https://beritasatu.tv/playstream.php",Berita Satu
 embed://https://beritasatu.tv/playstream.php
