@@ -376,8 +376,8 @@ embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM
 https://astatv.karaa.web.id/api/s/10.m3u8
 #EXTINF:-1 tvg-name="iNews Nasional" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGaW5ld3MlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1",iNews Nasional
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGaW5ld3MlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1
-#EXTINF:-1 tvg-name="MNCTV" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGbW5jdHYlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1",MNCTV
-embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZlbWJlZC5yY3RpcGx1cy5jb20lMkZsaXZlJTJGbW5jdHYlMkZpbmV3c2lkJmhlaWdodD0xMDAlMjUmd2lkdGg9MTAwJTI1
+#EXTINF:-1 tvg-name="MNCTV" group-title="Nasional & Umum",MNCTV
+https://astatv.karaa.web.id/api/s/9.m3u8
 #EXTINF:-1 tvg-name="IDX" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZpZHhjaGFubmVsLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=",IDX
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZpZHhjaGFubmVsLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=
 #EXTINF:-1 tvg-name="MNCNEWS" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZtbmNuZXdzLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=",MNCNEWS
@@ -396,3 +396,9 @@ embed://https://www.cnnindonesia.com/tv/embed?ref=transmedia
 embed://https://www.vidio.com/live/204-sctv-tv-stream/embed?autoplay=true&player_only=true&live_chat=false&mute=false
 #EXTINF:-1 tvg-name="Berita Satu" group-title="Nasional & Umum" tvg-embed="https://beritasatu.tv/playstream.php",Berita Satu
 embed://https://beritasatu.tv/playstream.php
+#EXTINF:-1 tvg-name="beIN Sports XTRA [CH1]" group-title="Sports",beIN Sports XTRA [CH1]
+https://astatv.karaa.web.id/api/s/92.m3u8
+#EXTINF:-1 tvg-name="beIN Sports XTRA [CH2]" group-title="Sports",beIN Sports XTRA [CH2]
+https://astatv.karaa.web.id/api/s/5399.m3u8
+#EXTINF:-1 tvg-name="beIN Sports XTRA [CH3]" group-title="Sports",beIN Sports XTRA [CH3]
+https://astatv.karaa.web.id/api/s/5428.m3u8
