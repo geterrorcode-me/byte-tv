@@ -2,6 +2,7 @@ package com.byteai.tv.player
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -19,9 +20,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 /**
  * YouTube Live player via WebView.
  *
- * YouTube's embedded player (Error 153) requires a valid Referer + Referrer-Policy.
- * We inject a Referer header via loadUrl(extraHeaders) and add the referrerpolicy
- * meta tag inside the HTML so YouTube accepts the embed config.
+ * YouTube's embedded player validates the embedding page's origin and
+ * referrer (errors 152/153). The wrapper HTML in [buildYouTubeEmbedHtml]
+ * provides both.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -40,17 +41,23 @@ fun YouTubePlayerScreen(
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+            settings.userAgentString = sanitizeWebViewUserAgent(settings.userAgentString)
             webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
 
-            // Inject a Referer header on the top-level document load. This is what
-            // YouTube checks to validate the embed (fixes Error 153 in WebViews).
-            val headers = HashMap<String, String>()
-            headers["Referer"] = "https://www.youtube.com/"
-            loadUrl(
-                "https://www.youtube-nocookie.com/embed/${videoId}" +
-                    "?autoplay=1&playsinline=1&rel=0&controls=1&fs=1&iv_load_policy=3&mute=0",
-                headers
+            // Same cookie setup as EmbedPlayerScreen/RctiBrowserScreen: the
+            // embed player needs third-party cookies to initialize.
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+            // Wrapper page served from a trusted origin so the iframe's
+            // origin/referrer validation passes (fixes embed error 152-4).
+            loadDataWithBaseURL(
+                YOUTUBE_EMBED_BASE_URL,
+                buildYouTubeEmbedHtml(videoId),
+                "text/html",
+                "UTF-8",
+                null
             )
         }
     }
