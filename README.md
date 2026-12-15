@@ -63,7 +63,7 @@ Dibuat oleh **ByteAI (Byte Agent)** untuk **PrimeByte Studio** 🇮🇩
 | Hiburan & Film | 4 |
 | **Total** | **200** |
 
-> 💡 **Tentang channel premium:** Di playlist bawaan, RCTI, GTV, dan MNCTV diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; Trans7 & TransTV lewat embed detik; Metro TV & iNews Nasional lewat YouTube; ANTV dan beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) tetap ada untuk playlist online custom — tapi saat ini tidak dipakai oleh playlist bawaan mana pun.
+> 💡 **Tentang channel premium:** Di playlist bawaan, RCTI, GTV, dan MNCTV diputar lewat embed RCTI+ (melalui wrapper sindikasi iNews) di WebView fullscreen 16:9; Trans7 & TransTV lewat embed detik; Metro TV HD & iNews Nasional lewat YouTube; ANTV dan beberapa channel lain lewat stream langsung (termasuk DensTV). Dukungan header khusus per-channel via `#EXTVLCOPT` (User-Agent + Referer lewat ExoPlayer) tetap ada untuk playlist online custom — tapi saat ini tidak dipakai oleh playlist bawaan mana pun.
 
 ## 🕹️ Kontrol di Remote / Layar
 

@@ -31,7 +31,7 @@ https://jambitv.globaldigitalcore.com/hls/sah5tu7Eiveepohyieyie3OoteL2anga.m3u8
 #EXTINF:-1 tvg-name="JTV Madiun" group-title="TV Lokal",JTV Madiun
 http://122.248.43.242:1935/JTVMADIUN/_definst_/myStream/playlist.m3u8
 #EXTINF:-1 tvg-name="Metro TV HD" group-title="Nasional & Umum",Metro TV HD
-https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
+yt://tiIOHgDI3Ow
 #EXTINF:-1 tvg-name="Indonesiana TV" group-title="Berita",Indonesiana TV
 https://tvstreamcast.com/indonesiana.m3u8
 #EXTINF:-1 tvg-name="VTV" group-title="Hiburan & Film",VTV
@@ -198,6 +198,8 @@ https://khano.nng.cloudns.us/live/m3u8/id/1de333734b1b7e0.m3u8
 https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8
 #EXTINF:-1 tvg-name="Al-Bahjah TV" group-title="Religi",Al-Bahjah TV
 http://202.150.161.117:8000/play/AlBahjahTV
+#EXTINF:-1 tvg-name="iNews HD" group-title="Nasional & Umum",iNews HD
+https://live.i-news.tv/hls/stream.m3u8
 #EXTINF:-1 tvg-name="Nabawi TV" group-title="Religi",Nabawi TV
 http://202.150.161.117:8000/play/NabawiTV
 #EXTINF:-1 tvg-name="Al Wafa Tarim (720p)" group-title="Religi",Al Wafa Tarim (720p)
@@ -394,7 +396,5 @@ embed://https://20.detik.com/watch/livestreaming-transtv
 embed://https://www.cnnindonesia.com/tv/embed?ref=transmedia
 #EXTINF:-1 tvg-name="SCTV" group-title="Nasional & Umum" tvg-embed="https://www.vidio.com/live/204-sctv-tv-stream/embed?autoplay=true&player_only=true&live_chat=false&mute=false",SCTV
 embed://https://www.vidio.com/live/204-sctv-tv-stream/embed?autoplay=true&player_only=true&live_chat=false&mute=false
-#EXTINF:-1 tvg-name="Metro TV" group-title="Nasional & Umum",Metro TV
-yt://tiIOHgDI3Ow
 #EXTINF:-1 tvg-name="Berita Satu" group-title="Nasional & Umum" tvg-embed="https://beritasatu.tv/playstream.php",Berita Satu
 embed://https://beritasatu.tv/playstream.php
