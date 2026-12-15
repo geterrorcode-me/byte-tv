@@ -40,7 +40,11 @@ fun YouTubePlayerScreen(
             settings.mediaPlaybackRequiresUserGesture = false
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
-            setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+            // LAYER_TYPE_NONE (not HARDWARE): the wrapper page embeds the
+            // player in an iframe; hardware layers render iframe video as a
+            // black screen on many TV boxes (same fix as RctiBrowserScreen).
+            val wrapperHtml = buildYouTubeEmbedHtml(videoId)
+            setLayerType(youTubeWebViewLayerType(wrapperHtml), null)
             settings.userAgentString = sanitizeWebViewUserAgent(settings.userAgentString)
             webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
@@ -54,7 +58,7 @@ fun YouTubePlayerScreen(
             // origin/referrer validation passes (fixes embed error 152-4).
             loadDataWithBaseURL(
                 YOUTUBE_EMBED_BASE_URL,
-                buildYouTubeEmbedHtml(videoId),
+                wrapperHtml,
                 "text/html",
                 "UTF-8",
                 null

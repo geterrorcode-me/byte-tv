@@ -55,6 +55,16 @@ class YouTubeEmbedTest {
     }
 
     @Test
+    fun `iframe wrapper uses none layer while direct page uses hardware layer`() {
+        // Android View constants mirrored as literals: NONE = 0, HARDWARE = 2.
+        // Hardware layers render iframe video black on many TV boxes (same
+        // failure RctiBrowserScreen documents), so the iframe wrapper must
+        // use NONE; a direct top-level embed page keeps HARDWARE.
+        assertEquals(0, youTubeWebViewLayerType(buildYouTubeEmbedHtml("tiIOHgDI3Ow")))
+        assertEquals(2, youTubeWebViewLayerType("<html><body>direct embed</body></html>"))
+    }
+
+    @Test
     fun `webview ua without wv token is untouched`() {
         val ua = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
         assertEquals(ua, sanitizeWebViewUserAgent(ua))

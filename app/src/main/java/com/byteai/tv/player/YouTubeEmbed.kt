@@ -38,6 +38,20 @@ internal fun buildYouTubeEmbedHtml(videoId: String): String {
 }
 
 /**
+ * Android View layer type for the YouTube WebView's loaded HTML. Returned as
+ * the raw Android constant value (LAYER_TYPE_NONE = 0, LAYER_TYPE_HARDWARE = 2)
+ * so JVM unit tests can pin the policy without Android classes.
+ *
+ * Hardware layers render iframe video as a black screen on many TV boxes —
+ * the same failure RctiBrowserScreen documents for RCTI+ iframes. Our wrapper
+ * page embeds the real player in an <iframe>, so it must use LAYER_TYPE_NONE.
+ * A direct top-level embed page (no iframe) keeps HARDWARE, which is the
+ * configuration that historically fixed the older black-screen issue.
+ */
+internal fun youTubeWebViewLayerType(html: String): Int =
+    if (html.contains("<iframe", ignoreCase = true)) 0 else 2
+
+/**
  * Strips the "; wv" token Android's default WebView UA carries — some
  * embed checks treat it as a signal to distrust the request. The UA stays
  * a regular Chrome UA otherwise (same device/version info).
