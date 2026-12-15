@@ -402,3 +402,5 @@ https://astatv.karaa.web.id/api/s/92.m3u8
 https://astatv.karaa.web.id/api/s/5399.m3u8
 #EXTINF:-1 tvg-name="beIN Sports XTRA [CH3]" group-title="Sports",beIN Sports XTRA [CH3]
 https://astatv.karaa.web.id/api/s/5428.m3u8
+#EXTINF:-1 tvg-name="HOLLYWOOD MOVIES" group-title="Film",HOLLYWOOD MOVIES
+https://astatv.karaa.web.id/api/s/5431.m3u8
