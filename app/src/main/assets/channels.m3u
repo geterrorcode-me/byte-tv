@@ -380,8 +380,8 @@ https://astatv.karaa.web.id/api/s/5106.m3u8
 https://astatv.karaa.web.id/api/s/9.m3u8
 #EXTINF:-1 tvg-name="IDX" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZpZHhjaGFubmVsLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=",IDX
 embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZpZHhjaGFubmVsLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=
-#EXTINF:-1 tvg-name="MNCNEWS" group-title="Nasional & Umum" tvg-embed="https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZtbmNuZXdzLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=",MNCNEWS
-embed://https://sindikasi.inews.id/embed/video/YWdlbnQ9ZGVza3RvcCZ1cmw9aHR0cHMlM0ElMkYlMkZjZG4tbGl2ZXR2LXN0dWRpby5tZXR1YmUuaWQlMkZtbmNuZXdzLm0zdTgmaGVpZ2h0PTEwMCUyNSZ3aWR0aD0xMDAlMjU=
+#EXTINF:-1 tvg-name="MNC Entertainment" group-title="Nasional & Umum",MNC Entertainment
+https://astatv.karaa.web.id/api/s/725.m3u8
 #EXTINF:-1 tvg-name="Trans7" group-title="Nasional & Umum" tvg-embed="https://20.detik.com/watch/livestreaming-trans7",Trans7
 embed://https://20.detik.com/watch/livestreaming-trans7
 #EXTINF:-1 tvg-name="Trans 7 HD" group-title="Nasional & Umum",Trans 7 HD
